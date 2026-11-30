@@ -1897,7 +1897,15 @@
     // inset lives inside it and rowWindow() takes it off the usable width so nothing clips
     // on the right instead. The grow splits evenly left/right, so it also fits the gap and
     // never overlaps the next card.
-    if (S.c.layout === 'list') return { x: 1048, width: 760, pad: 14, top: 236, bottom: 748, land: { w: 232, h: 131 }, poster: { w: 104, h: 156 }, gap: 16, title: 44, after: 28 };
+    if (S.c.layout === 'list') {
+      // The app list is narrower when apps show as Icons or Text, so the rows slide left and the cards
+      // grow to use the freed width (Icons frees the most). The right edge stays at 1808, and the card
+      // heights stay within the fixed vertical space so two rows still fit.
+      var la = S.c.apps, lx = la === 'icons' ? 680 : la === 'text' ? 904 : 1048;
+      var lLand = la === 'icons' ? { w: 260, h: 146 } : la === 'text' ? { w: 246, h: 138 } : { w: 232, h: 131 };
+      var lPoster = la === 'icons' ? { w: 116, h: 174 } : la === 'text' ? { w: 110, h: 165 } : { w: 104, h: 156 };
+      return { x: lx, width: 1808 - lx, pad: 14, top: 236, bottom: 748, land: lLand, poster: lPoster, gap: 16, title: 44, after: 28 };
+    }
     g = dockGeom(S.c.home.length || -1);
     return { x: 112, width: 1696, pad: 14, top: 236, bottom: g.y - 24, land: { w: 374, h: 210 }, poster: { w: 172, h: 258 }, gap: 16, title: 44, after: 28 };
   }
