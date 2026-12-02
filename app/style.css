@@ -938,15 +938,20 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000}
 .w-dock .mat{border-radius:30px}
 .w-dock .mat::after{border-radius:30px}
 /* On flat backgrounds the photographic material is hidden, so the Material setting (Settings → Focus)
-   instead tunes the Watch app bar's plate tone. Each variant stays clearly distinct from the background
-   and from the others: Soft is the quiet default panel; Frost is a brighter, raised frosted pane; Clear
-   tint is a near-transparent pane that reads by a crisp edge. Dark lightens the bar, Light deepens it. */
-.bg-dark.appmat-soft .w-dock{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
-.bg-dark.appmat-frost .w-dock{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.1)}
-.bg-dark.appmat-tint .w-dock{background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
-.bg-light.appmat-soft .w-dock{background:rgba(28,26,23,.08);box-shadow:inset 0 0 0 1px rgba(28,26,23,.08)}
-.bg-light.appmat-frost .w-dock{background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.46));box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(28,26,23,.1),0 2px 10px rgba(28,26,23,.09)}
-.bg-light.appmat-tint .w-dock{background:rgba(28,26,23,.045);box-shadow:inset 0 0 0 1px rgba(28,26,23,.17)}
+   gives the app bar its own look. It is a raised glass slab, not a flat tint: a top-lit gradient, a
+   bright inset top edge, a soft inner floor shadow and an outer drop shadow, so it reads with real
+   depth like the Photo material does. The Material setting tunes its tone — Soft is the quiet default,
+   Frost a brighter, more opaque pane, Clear tint a clearer pane that leans on its lit edge — each kept
+   distinct from the background and the others. Dark lifts a white pane; Light raises a bright one with a
+   deeper shadow. Applies to the Watch app bar (.w-dock) and, so it is not missing there, the Dock-layout
+   app shelf (.dock); each keeps its own corner radius. */
+.bg-dark .dock,.bg-light .dock{border-radius:48px}
+.bg-dark.appmat-soft .w-dock,.bg-dark.appmat-soft .dock{background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.05) 55%,rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.22),inset 0 0 0 1px rgba(255,255,255,.08),0 12px 28px rgba(0,0,0,.36)}
+.bg-dark.appmat-frost .w-dock,.bg-dark.appmat-frost .dock{background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.11) 55%,rgba(255,255,255,.08));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(0,0,0,.22),inset 0 0 0 1px rgba(255,255,255,.11),0 14px 32px rgba(0,0,0,.42)}
+.bg-dark.appmat-tint .w-dock,.bg-dark.appmat-tint .dock{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02) 60%,rgba(255,255,255,.015));box-shadow:inset 0 1px 0 rgba(255,255,255,.36),inset 0 -1px 0 rgba(0,0,0,.2),inset 0 0 0 1px rgba(255,255,255,.14),0 10px 24px rgba(0,0,0,.3)}
+.bg-light.appmat-soft .w-dock,.bg-light.appmat-soft .dock{background:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.46) 55%,rgba(255,255,255,.4));box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(28,26,23,.05),inset 0 0 0 1px rgba(28,26,23,.08),0 10px 24px rgba(28,26,23,.11)}
+.bg-light.appmat-frost .w-dock,.bg-light.appmat-frost .dock{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.7) 55%,rgba(255,255,255,.62));box-shadow:inset 0 1.5px 0 #fff,inset 0 -1px 0 rgba(28,26,23,.05),inset 0 0 0 1px rgba(28,26,23,.09),0 14px 32px rgba(28,26,23,.15)}
+.bg-light.appmat-tint .w-dock,.bg-light.appmat-tint .dock{background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.26) 60%,rgba(255,255,255,.2));box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(28,26,23,.05),inset 0 0 0 1px rgba(28,26,23,.12),0 8px 20px rgba(28,26,23,.1)}
 /* App bar glow (Settings → Focus): a soft white halo that fades in around the Watch app dock when
    focus moves into it, so arriving in the dock from the rows is obvious. Toggled by the dglow-on/off
    stage class; its peak alpha follows the dgl-low/medium/high intensity. A pseudo-element so it layers
