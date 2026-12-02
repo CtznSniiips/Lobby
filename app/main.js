@@ -51,8 +51,8 @@
     newsreader: { name: 'Newsreader', family: 'Study Newsreader', display: 400, ui: 400, clock: 400 }
   };
   var PRIVATE_FONTS = window.CleanFramePrivateFontIDs || [], fontMetrics = {}, unavailableFonts = {}, widthCache = {}, fontRevision = 0, fontsReady = false;
-  var LOOK_VALUES = { bg: ['dark', 'light', 'photo'], layout: ['list', 'dock', 'watch'], apps: ['icons', 'both', 'text'], font: Object.keys(FONTS).filter(function (id) { return id === 'manrope' || PRIVATE_FONTS.indexOf(id) >= 0; }), controls: ['icons', 'both', 'text'], focus: ['type', 'glass'], material: ['soft', 'frost', 'tint'], dockGlow: ['on', 'off'], glowLevel: ['low', 'medium', 'high'] };
-  var LOOK_NAMES = { bg: 'Background', layout: 'Layout', apps: 'Apps', font: 'Font', controls: 'Home controls', focus: 'Focus', material: 'Material', dockGlow: 'App bar glow', glowLevel: 'Glow intensity' };
+  var LOOK_VALUES = { bg: ['dark', 'light', 'photo'], layout: ['list', 'dock', 'watch'], apps: ['icons', 'both', 'text'], font: Object.keys(FONTS).filter(function (id) { return id === 'manrope' || PRIVATE_FONTS.indexOf(id) >= 0; }), controls: ['icons', 'both', 'text'], focus: ['type', 'glass'], material: ['soft', 'frost', 'tint'], dockGlow: ['on', 'off'], glowLevel: ['low', 'medium', 'high'], dimBar: ['on', 'off'] };
+  var LOOK_NAMES = { bg: 'Background', layout: 'Layout', apps: 'Apps', font: 'Font', controls: 'Home controls', focus: 'Focus', material: 'Material', dockGlow: 'App bar glow', glowLevel: 'Glow intensity', dimBar: 'Dim behind app bar' };
   var VALUE_NAMES = { dark: 'Dark', light: 'Light', photo: 'Photo', list: 'List', dock: 'Dock', watch: 'Watch', type: 'Type', glass: 'Glass', soft: 'Soft', frost: 'Frost', tint: 'Clear tint', icons: 'Icons', both: 'Icons and text', text: 'Text', on: 'On', off: 'Off', low: 'Low', medium: 'Medium', high: 'High' };
   var UTIL = { search: ['Search', 'search'], art: ['Art Mode', 'art'], apps: ['All apps', 'apps'], arrange: ['Arrange', 'arrange'], settings: ['Settings', 'settings'] };
   var MSG = {
@@ -197,7 +197,7 @@
     for (var i = 0; i < list.length; i++) if (list[i].toLowerCase() === v) return list[i];
     return fallback;
   }
-  function lookOf(c) { return { bg: c.bg, wall: c.wall, layout: c.layout, apps: c.apps, font: c.font, controls: c.controls, focus: c.focus, material: c.material, dockGlow: c.dockGlow, glowLevel: c.glowLevel }; }
+  function lookOf(c) { return { bg: c.bg, wall: c.wall, layout: c.layout, apps: c.apps, font: c.font, controls: c.controls, focus: c.focus, material: c.material, dockGlow: c.dockGlow, glowLevel: c.glowLevel, dimBar: c.dimBar }; }
   function materialApplies(c) { c = c || S.c; return c.bg === 'photo' && (c.layout !== 'list' || c.focus === 'glass'); }
   /* Watch needs the paired server; until it has something to show, Home falls back to Dock. */
   function watchOn() { return S.c.layout === 'watch' && !!M.cfg && !M.unauthorized && (M.rows.length > 0 || M.featured.length > 0); }
@@ -462,6 +462,7 @@
       apps: pick(modern.apps, LOOK_VALUES.apps, legacyList ? 'text' : 'both'), controls: pick(modern.controls, LOOK_VALUES.controls, 'both'),
       focus: pick(modern.focus, LOOK_VALUES.focus, legacyList ? 'type' : 'glass'), material: pick(modern.material, LOOK_VALUES.material, 'soft'),
       dockGlow: pick(modern.dockGlow, LOOK_VALUES.dockGlow, 'on'), glowLevel: pick(modern.glowLevel, LOOK_VALUES.glowLevel, 'medium'),
+      dimBar: pick(modern.dimBar, LOOK_VALUES.dimBar, 'off'),
       font: pick(modern.font, LOOK_VALUES.font, 'manrope'), wall: wall(modern.wall || s.wallpaper) ? modern.wall || s.wallpaper : WALLS[0].id,
       home: h, recent: recent, lastApp: h.indexOf(s.lastApp) >= 0 ? s.lastApp : h[0],
       mode: pick(s.mode, MODES.map(function (m) { return m.id; }), 'fixed'),
@@ -1075,7 +1076,7 @@
     return [{ id: 'background', label: 'Background', value: S.c.bg === 'photo' ? wall(S.c.wall).name : VALUE_NAMES[S.c.bg] },
       { id: 'layout', label: 'Layout', value: VALUE_NAMES[S.c.layout] },
       { id: 'typography', label: 'Typography', value: FONTS[S.c.font].name },
-      { id: 'focus', label: 'Focus', value: VALUE_NAMES[S.c.focus] + (materialApplies() ? ', ' + VALUE_NAMES[S.c.material] : '') },
+      { id: 'focus', label: 'Focus', value: VALUE_NAMES[S.c.focus] + ', ' + VALUE_NAMES[S.c.material] },
       { id: 'saver', label: 'Screen saver', value: saverName(S.c.saver) },
       { id: 'editor', label: 'Apps on Home', value: n + (n === 1 ? ' app' : ' apps') }].concat(INPUTS.length ? [
       { id: 'inputs', label: 'Inputs on Home', value: shownInputs().length + ' of ' + INPUTS.length }] : []).concat([
@@ -1108,7 +1109,7 @@
       label: axis === 'saver' ? saverName(value) : axis === 'font' ? FONTS[value].name : axis === 'mode' ? MODES.filter(function (m) { return m.id === value; })[0].name : value === 'both' ? 'Both' : VALUE_NAMES[value] };
   }
   function detailSections(t) {
-    var flat = S.c.bg !== 'photo', inactive = !materialApplies();
+    var flat = S.c.bg !== 'photo';
     function options(axis, values, disabled) { return values.map(function (value) { return choice(axis, value, disabled); }); }
     if (t.group === 'background') return [
       { id: 'bg', title: 'Background type', items: options('bg', ['photo', 'light', 'dark']) },
@@ -1124,11 +1125,13 @@
     if (t.group === 'typography') return [{ id: 'font', title: '', items: options('font', LOOK_VALUES.font) }];
     if (t.group === 'focus') return [
       { id: 'focus', title: 'Focus style', horizontal: true, items: options('focus', ['type', 'glass']) },
-      { id: 'material', title: 'Material', horizontal: true, items: options('material', ['soft', 'frost', 'tint'], inactive),
-        reason: inactive ? flat ? 'Materials are available with a Photo background.' : 'Choose Glass focus or the Dock layout to use materials.' : '' },
+      { id: 'material', title: 'Material', horizontal: true, items: options('material', ['soft', 'frost', 'tint']),
+        reason: flat ? 'Tunes the Watch app bar’s plate tone.' : '' },
       { id: 'dockGlow', title: 'App bar glow', horizontal: true, items: options('dockGlow', ['on', 'off']) },
       { id: 'glowLevel', title: 'Glow intensity', horizontal: true, items: options('glowLevel', ['low', 'medium', 'high'], S.c.dockGlow === 'off'),
-        reason: S.c.dockGlow === 'off' ? 'Turn App bar glow on to choose an intensity.' : 'A white glow around the Watch app bar when you move focus into it.' }
+        reason: S.c.dockGlow === 'off' ? 'Turn App bar glow on to choose an intensity.' : 'A white glow around the Watch app bar when you move focus into it.' },
+      { id: 'dimBar', title: 'Dim behind app bar', horizontal: true, items: options('dimBar', ['on', 'off']),
+        reason: 'Fades the rest of the screen back while focus is on the Watch app bar — darker on dark backgrounds, lighter on light.' }
     ];
     if (t.group === 'rotation') return [{ id: 'mode', title: '', items: options('mode', MODES.map(function (m) { return m.id; }), flat),
       reason: flat ? 'Choose Photo in Background to use rotation.' : 'Timed changes pause while Settings or another panel is open.' }];
@@ -1752,7 +1755,7 @@
   function render() {
     var t = top(), sheet = !!V[t.id].sheet, shown = wall(S.shown ? S.shown.wall : S.c.wall), palette = ADAPTIVE_INK[shown.id];
     var adaptive = applyAdaptiveInk(palette), tr = adaptive && palette.tr ? palette.tr.pol : shown.ut.tr, br = adaptive && palette.br ? palette.br.pol : shown.ut.br;
-    stage.className = 'stage bg-' + S.c.bg + ' l-' + layoutNow() + ' v-' + S.variant + ' m-' + (materialApplies() ? S.c.material : 'none') + ' f-' + S.c.focus + ' dglow-' + S.c.dockGlow + ' dgl-' + S.c.glowLevel + ' a-' + S.c.apps + ' u-' + S.c.controls + ' g-' + S.geom + ' tone-' + shown.tone + ' tr-' + tr + ' br-' + br + wallClasses(shown) + inkRungClasses(palette, adaptive) + ' at-' + t.id + ' font-' + homeFont() + (homeFont() !== 'manrope' ? ' font-custom' : '') + (S.fontSwitch ? ' is-font-switch' : '') + (adaptive ? ' has-adaptive-ink adaptive-tl-' + palette.tl.pol : '') + (!adaptive && shown.clockInk ? ' has-clock-ink' : '') + (!adaptive && shown.dockClockInk ? ' has-dock-clock-ink' : '') + (registeredMaterial(shown.id) ? ' registered-material' : '') + (sheet ? ' is-sheet' : '') + (S.reflow ? ' is-reflow' : '');
+    stage.className = 'stage bg-' + S.c.bg + ' l-' + layoutNow() + ' v-' + S.variant + ' m-' + (materialApplies() ? S.c.material : 'none') + ' appmat-' + S.c.material + ' f-' + S.c.focus + ' dglow-' + S.c.dockGlow + ' dgl-' + S.c.glowLevel + ' dimbar-' + S.c.dimBar + ' a-' + S.c.apps + ' u-' + S.c.controls + ' g-' + S.geom + ' tone-' + shown.tone + ' tr-' + tr + ' br-' + br + wallClasses(shown) + inkRungClasses(palette, adaptive) + ' at-' + t.id + ' font-' + homeFont() + (homeFont() !== 'manrope' ? ' font-custom' : '') + (S.fontSwitch ? ' is-font-switch' : '') + (adaptive ? ' has-adaptive-ink adaptive-tl-' + palette.tl.pol : '') + (!adaptive && shown.clockInk ? ' has-clock-ink' : '') + (!adaptive && shown.dockClockInk ? ' has-dock-clock-ink' : '') + (registeredMaterial(shown.id) ? ' registered-material' : '') + (sheet ? ' is-sheet' : '') + (S.reflow ? ' is-reflow' : '');
     if (!adaptive && shown.clockInk) stage.style.setProperty('--clock-ink', shown.clockInk);
     else stage.style.removeProperty('--clock-ink');
     if (!adaptive && shown.dockClockInk) stage.style.setProperty('--dock-clock-ink', shown.dockClockInk);
@@ -2146,8 +2149,9 @@
       return;
     }
     if (f.zone === 'whero') {
-      // Left and Right step through the featured titles; Left from the first one reaches the rail.
-      if (k === 'left') { if (W.i > 0) wShow(W.i - 1); else wRail(f); }
+      // Left always reaches the rail; Right cycles forward through the featured titles (wrapping), so
+      // Right alone walks the whole carousel.
+      if (k === 'left') wRail(f);
       else if (k === 'right') wShow((W.i + 1) % M.featured.length);
       // Up always reaches search directly, rather than wherever the rail was last left.
       else if (k === 'up') { f.zone = 'wrail'; f.u = W_RAIL.indexOf('search'); S.lastUtil = f.u; }

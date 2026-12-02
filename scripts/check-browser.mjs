@@ -649,23 +649,24 @@ try {
     check('Held physical Back closes one settings layer', (await state()).view === 'settings' && (await state()).focusAction === 'settings.group.layout');
     await current.keyboard.up('Escape');
   });
-  await run('Settings inactive Material retains its choice', async () => {
+  await run('Settings Material is available on every background', async () => {
     await page(); await look({ material: 'tint' });
     for (const patch of [{ bg: 'dark' }, { bg: 'light' }, { bg: 'photo', layout: 'list', focus: 'type' }]) {
-      await look(patch); await group('focus'); const before = await settingsSnapshot();
+      await look(patch); await group('focus');
       const materials = (await radios()).filter(r => r.action.startsWith('choice.material.'));
-      check('Material stays visible but inactive for ' + JSON.stringify(patch), materials.length === 3 && materials.every(r => r.disabled) && materials.some(r => r.action === 'choice.material.tint' && r.checked === 'true'), materials);
-      const focusBefore = (await state()).focusAction;
-      await current.locator('[data-action="choice.material.frost"]').click({ force: true });
-      check('Inactive Material ignores pointer focus and application', same(await settingsSnapshot(), before) && (await state()).focusAction === focusBefore);
-      await walkEnabledChoices();
-      check('Remote navigation skips inactive Material', same(await settingsSnapshot(), before));
-      const reason = await current.locator('.setting-reason:visible').allTextContents();
-      check('Inactive Material has a visible explanation', reason.some(text => /material/i.test(text) && text.length > 20), reason);
+      check('Material stays visible and enabled for ' + JSON.stringify(patch), materials.length === 3 && materials.every(r => !r.disabled) && materials.some(r => r.action === 'choice.material.tint' && r.checked === 'true'), materials);
+      await choice('material', 'frost'); await ready();
+      check('Material applies for ' + JSON.stringify(patch), (await state()).look.material === 'frost');
+      await choice('material', 'tint'); await ready();
+      check('Material reselection applies for ' + JSON.stringify(patch), (await state()).look.material === 'tint');
+      if (patch.bg !== 'photo') {
+        const reason = await current.locator('.section-material .setting-reason:visible').allTextContents();
+        check('Flat-background Material explains the app bar effect for ' + JSON.stringify(patch), reason.some(text => /app bar/i.test(text)), reason);
+      }
     }
     await look({ bg: 'photo', layout: 'dock', focus: 'glass' }); await group('focus');
     const materials = (await radios()).filter(r => r.action.startsWith('choice.material.'));
-    check('Applicable Material restores the remembered selection', materials.every(r => !r.disabled) && materials.some(r => r.action === 'choice.material.tint' && r.checked === 'true'));
+    check('Material keeps the remembered selection on Photo', materials.every(r => !r.disabled) && materials.some(r => r.action === 'choice.material.tint' && r.checked === 'true'));
   });
   await run('Settings inactive photo tools retain wallpaper preferences', async () => {
     await page();
@@ -688,7 +689,9 @@ try {
     await nav('back'); await act('settings.group.background'); await choice('bg', 'dark'); await ready();
     await nav('back'); await act('settings.group.focus');
     const focus = await focusedChoice();
-    check('Inactive remembered Material returns to an enabled focus choice', focus && !focus.disabled && focus.action.startsWith('choice.focus.'), focus);
+    check('Focus group opens on an enabled choice after a Background change', focus && !focus.disabled, focus);
+    const materials = (await radios()).filter(r => r.action.startsWith('choice.material.'));
+    check('Material stays enabled and remembered on a flat background', materials.every(r => !r.disabled) && materials.some(r => r.action === 'choice.material.tint' && r.checked === 'true'), materials);
     check('Changing Background preserves remembered Material', (await state()).look.material === 'tint');
     await look({ bg: 'photo' }); await group('background'); await act('background.rotation'); await act('rotation.fixed');
     await look({ bg: 'dark' }); const before = await settingsSnapshot();
@@ -761,14 +764,20 @@ try {
         if (name === 'rotation') await act('background.rotation');
         const geometry = await current.evaluate(() => {
           const stage = document.getElementById('stage').getBoundingClientRect();
+          const rows = document.querySelector('.appearance-rows');
           const actions = ShoreQA.actions();
+          // A group taller than the scroll area (e.g. Focus) scrolls; each choice is measured once it is
+          // scrolled into view, against its scroll viewport vertically and the stage horizontally.
           return [...document.querySelectorAll('#stage [data-action]')].filter(e => actions.includes(e.getAttribute('data-action')) && e.getClientRects().length).map(e => {
+            const scrolls = rows && rows.contains(e);
+            if (scrolls && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' });
+            const box = scrolls ? rows.getBoundingClientRect() : stage;
             const r = e.getBoundingClientRect();
             const parts = [...e.querySelectorAll('.setting-name, .setting-tick svg')].map(part => part.getBoundingClientRect());
             const partsFit = parts.every(p => p.x >= r.x - 1 && p.y >= r.y - 1 && p.right <= r.right + 1 && p.bottom <= r.bottom + 1);
             const name = e.querySelector('.setting-name'), tick = e.querySelector('.setting-tick svg');
             const noOverlap = !name || !tick || name.getBoundingClientRect().right <= tick.getBoundingClientRect().left + 1;
-            return { action: e.getAttribute('data-action'), inside: r.x >= stage.x - 1 && r.y >= stage.y - 1 && r.right <= stage.right + 1 && r.bottom <= stage.bottom + 1, fits: e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1 && partsFit && noOverlap, width: r.width, height: r.height };
+            return { action: e.getAttribute('data-action'), inside: r.x >= stage.x - 1 && r.y >= box.top - 1 && r.right <= stage.right + 1 && r.bottom <= box.bottom + 1, fits: e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1 && partsFit && noOverlap, width: r.width, height: r.height };
           });
         });
         check(name + ' choices fit ' + width + ' without clipping', geometry.length > 0 && geometry.every(g => g.inside && g.fits) && (await call('where')).focusCount === 1, geometry);
