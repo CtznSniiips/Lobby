@@ -751,6 +751,14 @@ namespace Lobby.Api
         {
             var ids = Runtime.Links.GetLinkedSeerrUserIds(tv.EmbyUserId);
             usingFallback = false;
+
+            // In approval mode the fallback is ignored: a request must be attributed to a real linked user, so
+            // unlinked TVs are blocked. An admin can grant access by adding a manual link (e.g. to the bot).
+            if (Runtime.Seerr.ApprovalConfigured)
+            {
+                return ids;
+            }
+
             var fallback = Plugin.Instance.Configuration.FallbackSeerrUserId;
             if (ids.Length == 0 && fallback > 0)
             {

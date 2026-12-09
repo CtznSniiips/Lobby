@@ -35,6 +35,17 @@ namespace Lobby.Api
         public string SeerrApiKey { get; set; }
     }
 
+    [Route("/Lobby/Admin/Seerr/TestBot", "POST", Summary = "Tests the Seerr request bot account login without saving.")]
+    [Authenticated(Roles = "Admin")]
+    public class TestSeerrBot : IReturn<SeerrTestResult>
+    {
+        public string SeerrUrl { get; set; }
+
+        /// <summary>Leave empty to test with the saved values.</summary>
+        public string SeerrBotEmail { get; set; }
+        public string SeerrBotPassword { get; set; }
+    }
+
     [Route("/Lobby/Admin/Seerr/Users", "GET", Summary = "Seerr users, for linking.")]
     [Authenticated(Roles = "Admin")]
     public class GetSeerrUsers : IReturn<SeerrUsersResult>
@@ -128,6 +139,16 @@ namespace Lobby.Api
         /// <summary>Write-only. Empty keeps the saved key.</summary>
         public string SeerrApiKey { get; set; }
         public bool HasSeerrApiKey { get; set; }
+
+        /// <summary>Email of the non-admin Seerr account used to submit requests in approval mode.</summary>
+        public string SeerrBotEmail { get; set; }
+
+        /// <summary>Write-only. Empty keeps the saved password.</summary>
+        public string SeerrBotPassword { get; set; }
+        public bool HasSeerrBotPassword { get; set; }
+
+        /// <summary>Submit requests under the bot account so they require approval.</summary>
+        public bool RequireApproval { get; set; }
 
         /// <summary>Write-only. Empty keeps the saved key.</summary>
         public string TmdbApiKey { get; set; }
@@ -373,6 +394,13 @@ namespace Lobby.Api
                     c.TmdbApiKey = request.TmdbApiKey.Trim();
                 }
 
+                c.SeerrBotEmail = (request.SeerrBotEmail ?? string.Empty).Trim();
+                if (!string.IsNullOrWhiteSpace(request.SeerrBotPassword))
+                {
+                    c.SeerrBotPassword = request.SeerrBotPassword;
+                }
+
+                c.RequireApproval = request.RequireApproval;
                 c.RequestsEnabled = request.RequestsEnabled;
                 c.FallbackSeerrUserId = Math.Max(0, request.FallbackSeerrUserId);
                 c.RowLimit = Clamp(request.RowLimit, 1, 100, 20);
@@ -406,6 +434,32 @@ namespace Lobby.Api
             {
                 var users = await Runtime.Seerr.GetUsers(CancellationToken.None, url, key).ConfigureAwait(false);
                 return new SeerrTestResult { Ok = true, UserCount = users.Count, Message = "Connected. Found " + users.Count + " Seerr user(s)." };
+            }
+            catch (SeerrException ex)
+            {
+                return new SeerrTestResult { Ok = false, Message = ex.Message };
+            }
+        }
+
+        public async Task<object> Post(TestSeerrBot request)
+        {
+            var c = Plugin.Instance.Configuration;
+            var url = string.IsNullOrWhiteSpace(request.SeerrUrl) ? c.SeerrUrl : request.SeerrUrl;
+            var email = string.IsNullOrWhiteSpace(request.SeerrBotEmail) ? c.SeerrBotEmail : request.SeerrBotEmail;
+            var password = string.IsNullOrWhiteSpace(request.SeerrBotPassword) ? c.SeerrBotPassword : request.SeerrBotPassword;
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+            {
+                return new SeerrTestResult { Ok = false, Message = "Enter the bot account email and password first." };
+            }
+
+            try
+            {
+                var id = await Runtime.Seerr.TestBotLogin(url, email, password, CancellationToken.None).ConfigureAwait(false);
+                return new SeerrTestResult
+                {
+                    Ok = true,
+                    Message = "Signed in as Seerr user #" + id + ". Give this account the \"Manage Users\" permission with Auto-Approve off.",
+                };
             }
             catch (SeerrException ex)
             {
@@ -545,6 +599,9 @@ namespace Lobby.Api
             {
                 SeerrUrl = c.SeerrUrl,
                 HasSeerrApiKey = !string.IsNullOrWhiteSpace(c.SeerrApiKey),
+                SeerrBotEmail = c.SeerrBotEmail,
+                HasSeerrBotPassword = !string.IsNullOrWhiteSpace(c.SeerrBotPassword),
+                RequireApproval = c.RequireApproval,
                 HasTmdbApiKey = !string.IsNullOrWhiteSpace(c.TmdbApiKey),
                 RequestsEnabled = c.RequestsEnabled,
                 FallbackSeerrUserId = c.FallbackSeerrUserId,

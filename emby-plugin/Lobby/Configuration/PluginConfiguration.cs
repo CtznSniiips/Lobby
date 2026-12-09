@@ -10,8 +10,26 @@ namespace Lobby.Configuration
         /// <summary>Base URL of the Seerr instance, e.g. http://192.168.1.10:5055.</summary>
         public string SeerrUrl { get; set; } = string.Empty;
 
-        /// <summary>Seerr admin API key (Settings → General → API Key).</summary>
+        /// <summary>Seerr admin API key (Settings → General → API Key). Used for reading Seerr (users,
+        /// discover, details); request submission uses the bot account below when approval mode is on.</summary>
         public string SeerrApiKey { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Email of a dedicated non-admin Seerr account used to submit requests. Give it the "Manage Users"
+        /// permission (so it can request on behalf of the linked user) with Auto-Approve off, so requests
+        /// wait for admin approval. Only used when <see cref="RequireApproval"/> is on.
+        /// </summary>
+        public string SeerrBotEmail { get; set; } = string.Empty;
+
+        /// <summary>Password for the Seerr bot account. Write-only in the admin UI.</summary>
+        public string SeerrBotPassword { get; set; } = string.Empty;
+
+        /// <summary>
+        /// When on (and the bot account is set), requests are submitted under the bot account's Seerr session
+        /// instead of the admin API key, so Seerr applies the requester's own permissions and holds the request
+        /// for approval unless that user has Auto-Approve. Unlinked TVs are blocked (the fallback is ignored).
+        /// </summary>
+        public bool RequireApproval { get; set; }
 
         /// <summary>
         /// Optional TMDB API key (v3). When set, the featured/hero area fetches a title logo from TMDB for

@@ -142,7 +142,9 @@ Request:
 | `SeerrUserId` | int | Who to request as. Optional when only one requester is allowed. |
 
 Response `SubmitRequestResponse`: `Status` (`requested`, `approved` or `failed`), `Message`,
-`RequestId`.
+`RequestId`. `approved` means Seerr auto-approved it (the requester has Auto-Approve, or approval mode is
+off so the admin API key was used); `requested` means it is waiting for a Seerr admin to approve. See the
+Seerr approval settings under `SettingsView`.
 
 ### `POST /Lobby/Play` — play/resume/show on the TV
 
@@ -358,6 +360,15 @@ Connection and defaults for the whole server:
 
 - **Seerr:** `SeerrUrl`, `SeerrApiKey` (write-only), `HasSeerrApiKey`, `RequestsEnabled`,
   `FallbackSeerrUserId`, `RememberRequesterMinutes`.
+- **Seerr approval (optional):** `SeerrBotEmail`, `SeerrBotPassword` (write-only), `HasSeerrBotPassword`,
+  `RequireApproval`. A request sent with the Seerr API key is treated as an admin action and is
+  auto-approved. To make requests wait for approval, set up a dedicated non-admin Seerr account with the
+  **Manage Users** permission (and Auto-Approve off), enter its login here, and turn on `RequireApproval`.
+  Requests are then submitted under that account's session on behalf of the linked Seerr user, so Seerr
+  holds them for approval unless the requester has Auto-Approve. In this mode `FallbackSeerrUserId` is
+  ignored and unlinked TVs are blocked; grant one access with a manual account link.
+  Tested without saving via `POST /Lobby/Admin/Seerr/TestBot` (`SeerrUrl`, `SeerrBotEmail`,
+  `SeerrBotPassword`; empty fields fall back to the saved values).
 - **TMDB (optional):** `TmdbApiKey` (write-only), `HasTmdbApiKey` — a TMDB v3 key used to fetch hero
   logos for Seerr titles not yet in the library. Blank disables it.
 - **Defaults/timing:** `RowLimit`, `SportsLookaheadHours`, `PlayDelayMs`, `PlayTimeoutSeconds`.
