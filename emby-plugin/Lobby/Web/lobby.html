@@ -147,7 +147,7 @@
                     </div>
                     <p class="cf-help" style="margin-top:.6em;">The TMDB key is optional. With it, the featured hero shows a title logo for Seerr titles that aren't in your library yet; without it, the hero uses plain text. Get a free v3 API key at themoviedb.org → Settings → API.</p>
                     <p class="cf-help" style="margin-top:.6em;">Optional: to make requests wait for admin approval, create a dedicated non-admin Seerr account, give it the <strong>Manage Users</strong> permission with Auto-Approve off, enter its login above, and turn on "Require approval" below. Requests are then submitted as that account on behalf of the linked viewer, so Seerr holds them for approval (unless the viewer has Auto-Approve). Unlinked TVs are blocked in this mode; grant one access by adding a manual account link.</p>
-                    <div class="cf-checks" style="margin-top:.8em;">
+                    <div class="cf-checks" style="margin-top:.8em; display:flex; flex-direction:column; align-items:flex-start; gap:.1em;">
                         <label><input type="checkbox" id="cfRequestsEnabled" /> Allow requests from TVs</label>
                         <label><input type="checkbox" id="cfRequireApproval" /> Require approval (submit requests as the bot account)</label>
                     </div>
