@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.15
+
+- Added an optional "require approval" mode for Seerr requests (Settings → Seerr). A request sent with
+  the Seerr API key is treated as an admin action and auto-approved. When you set up a dedicated non-admin
+  Seerr account (with the **Manage Users** permission and Auto-Approve off), enter its login, and turn on
+  "Require approval", requests are submitted under that account's session on behalf of the linked Seerr
+  user, so Seerr holds them for admin approval unless the requester has Auto-Approve. In this mode the
+  fallback user is ignored and unlinked TVs are blocked; grant one access with a manual account link.
+  The API key is still used for all reads. Off by default — existing setups are unchanged. Added a
+  `POST /Lobby/Admin/Seerr/TestBot` endpoint and a "Test bot login" button.
+
 ## 0.9.14
 
 - Added an optional TMDB API key (Settings → Seerr). When set, the featured/hero area fetches a title

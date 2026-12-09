@@ -207,6 +207,10 @@ define([], function () {
             $('#cfSeerrUrl').value = s.SeerrUrl || '';
             $('#cfSeerrKey').value = '';
             $('#cfSeerrKey').placeholder = s.HasSeerrApiKey ? 'Saved. Leave blank to keep it' : 'Paste your Seerr API key';
+            $('#cfSeerrBotEmail').value = s.SeerrBotEmail || '';
+            $('#cfSeerrBotPassword').value = '';
+            $('#cfSeerrBotPassword').placeholder = s.HasSeerrBotPassword ? 'Saved. Leave blank to keep it' : 'Bot account password';
+            $('#cfRequireApproval').checked = !!s.RequireApproval;
             $('#cfTmdbKey').value = '';
             $('#cfTmdbKey').placeholder = s.HasTmdbApiKey ? 'Saved. Leave blank to keep it' : 'Optional — for hero logos';
             $('#cfRequestsEnabled').checked = !!s.RequestsEnabled;
@@ -225,6 +229,9 @@ define([], function () {
             var s = {
                 SeerrUrl: $('#cfSeerrUrl').value.trim(),
                 SeerrApiKey: $('#cfSeerrKey').value.trim(),
+                SeerrBotEmail: $('#cfSeerrBotEmail').value.trim(),
+                SeerrBotPassword: $('#cfSeerrBotPassword').value,
+                RequireApproval: $('#cfRequireApproval').checked,
                 TmdbApiKey: $('#cfTmdbKey').value.trim(),
                 RequestsEnabled: $('#cfRequestsEnabled').checked,
                 FallbackSeerrUserId: parseInt($('#cfFallback').value, 10) || 0,
@@ -375,6 +382,14 @@ define([], function () {
                     SeerrUrl: $('#cfSeerrUrl').value.trim(),
                     SeerrApiKey: $('#cfSeerrKey').value.trim()
                 }).then(function (r) { show(msg, r.Message, r.Ok); }, function (err) { show(msg, err.message, false); });
+            } else if (name === 'test-seerr-bot') {
+                var bmsg = cf('seerr-message');
+                show(bmsg, 'Testing bot login…', true);
+                api('POST', 'Lobby/Admin/Seerr/TestBot', {
+                    SeerrUrl: $('#cfSeerrUrl').value.trim(),
+                    SeerrBotEmail: $('#cfSeerrBotEmail').value.trim(),
+                    SeerrBotPassword: $('#cfSeerrBotPassword').value
+                }).then(function (r) { show(bmsg, r.Message, r.Ok); }, function (err) { show(bmsg, err.message, false); });
             } else if (name === 'save-settings') {
                 // Report next to whichever Save was pressed (Seerr card or the defaults section).
                 var smsg = target.closest('.cf-card') && target.closest('.cf-card').querySelector('[data-cf="seerr-message"]')

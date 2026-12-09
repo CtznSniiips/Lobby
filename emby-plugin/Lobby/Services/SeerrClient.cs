@@ -190,10 +190,30 @@ namespace Lobby.Services
         private readonly ConcurrentDictionary<string, Tuple<DateTime, string>> _logoCache =
             new ConcurrentDictionary<string, Tuple<DateTime, string>>();
 
+        // Bot-account session (cookie) used to submit requests in approval mode. Shared across instances;
+        // re-logged in when it expires, when the credentials/URL change, or after a 401/403.
+        private static readonly SemaphoreSlim BotLoginLock = new SemaphoreSlim(1, 1);
+        private static readonly TimeSpan BotSessionLifetime = TimeSpan.FromHours(12);
+        private static string _botCookie;
+        private static string _botCookieKey;
+        private static DateTime _botCookieExpiry;
+
         public SeerrClient(IJsonSerializer json, ILogger logger)
         {
             _json = json;
             _logger = logger;
+        }
+
+        /// <summary>True when request submission should go through the bot account's session (approval mode).</summary>
+        public bool ApprovalConfigured
+        {
+            get
+            {
+                var c = Plugin.Instance.Configuration;
+                return c.RequireApproval
+                    && !string.IsNullOrWhiteSpace(c.SeerrBotEmail)
+                    && !string.IsNullOrWhiteSpace(c.SeerrBotPassword);
+            }
         }
 
         public bool IsConfigured
@@ -295,9 +315,156 @@ namespace Lobby.Services
                 body["seasons"] = "all";
             }
 
-            var result = await Send<SeerrRequestResult>(HttpMethod.Post, "/api/v1/request", _json.SerializeToString(body), ct).ConfigureAwait(false);
+            var json = _json.SerializeToString(body);
+            SeerrRequestResult result;
+            if (ApprovalConfigured)
+            {
+                // Submit as the bot account so Seerr applies the requester's permissions and holds the
+                // request for approval. If the session has expired, log in again once and retry.
+                var cookie = await EnsureBotSession(ct, force: false).ConfigureAwait(false);
+                try
+                {
+                    result = await Send<SeerrRequestResult>(HttpMethod.Post, "/api/v1/request", json, ct, cookie: cookie).ConfigureAwait(false);
+                }
+                catch (SeerrException ex) when (ex.StatusCode == 401 || ex.StatusCode == 403)
+                {
+                    cookie = await EnsureBotSession(ct, force: true).ConfigureAwait(false);
+                    result = await Send<SeerrRequestResult>(HttpMethod.Post, "/api/v1/request", json, ct, cookie: cookie).ConfigureAwait(false);
+                }
+            }
+            else
+            {
+                result = await Send<SeerrRequestResult>(HttpMethod.Post, "/api/v1/request", json, ct).ConfigureAwait(false);
+            }
+
             InvalidateDiscover();
             return result;
+        }
+
+        /// <summary>
+        /// Logs the bot account into Seerr and checks it can be read back. Returns the account's Seerr user id.
+        /// Used by the admin "Test bot login" button; does not touch the cached session.
+        /// </summary>
+        public async Task<int> TestBotLogin(string baseUrl, string email, string password, CancellationToken ct)
+        {
+            baseUrl = (baseUrl ?? string.Empty).Trim().TrimEnd('/');
+            var cookie = await BotLogin(baseUrl, email, password, ct).ConfigureAwait(false);
+            var me = await Send<SeerrUser>(HttpMethod.Get, "/api/v1/auth/me", null, ct, baseUrl, cookie: cookie).ConfigureAwait(false);
+            return me?.Id ?? 0;
+        }
+
+        /// <summary>Returns a valid bot session cookie, logging in if needed (or when <paramref name="force"/>).</summary>
+        private async Task<string> EnsureBotSession(CancellationToken ct, bool force)
+        {
+            var c = Plugin.Instance.Configuration;
+            var baseUrl = (c.SeerrUrl ?? string.Empty).Trim().TrimEnd('/');
+            var email = (c.SeerrBotEmail ?? string.Empty).Trim();
+            var password = c.SeerrBotPassword ?? string.Empty;
+            var key = baseUrl + "|" + email;
+
+            await BotLoginLock.WaitAsync(ct).ConfigureAwait(false);
+            try
+            {
+                if (!force && _botCookie != null && _botCookieKey == key && DateTime.UtcNow < _botCookieExpiry)
+                {
+                    return _botCookie;
+                }
+
+                var cookie = await BotLogin(baseUrl, email, password, ct).ConfigureAwait(false);
+                _botCookie = cookie;
+                _botCookieKey = key;
+                _botCookieExpiry = DateTime.UtcNow.Add(BotSessionLifetime);
+                return cookie;
+            }
+            finally
+            {
+                BotLoginLock.Release();
+            }
+        }
+
+        /// <summary>Logs in with the local Seerr account and returns the "connect.sid=..." cookie to send back.</summary>
+        private async Task<string> BotLogin(string baseUrl, string email, string password, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+            {
+                throw new SeerrException("The Seerr bot account email and password are not set.");
+            }
+
+            var payload = _json.SerializeToString(new Dictionary<string, string> { { "email", email }, { "password", password } });
+            using (var req = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/api/v1/auth/local"))
+            {
+                req.Headers.TryAddWithoutValidation("Accept", "application/json");
+                req.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+
+                HttpResponseMessage resp;
+                try
+                {
+                    resp = await Http.SendAsync(req, ct).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException) || !ct.IsCancellationRequested)
+                {
+                    _logger.Warn("Seerr bot login failed: {0}", ex.Message);
+                    throw new SeerrException("Could not reach Seerr at " + baseUrl + ": " + ex.Message);
+                }
+
+                using (resp)
+                {
+                    if (!resp.IsSuccessStatusCode)
+                    {
+                        var text = resp.Content == null ? string.Empty : await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+                        string message = null;
+                        try
+                        {
+                            message = _json.DeserializeFromString<SeerrError>(text)?.Message;
+                        }
+                        catch
+                        {
+                            // Not JSON; fall through to a generic message.
+                        }
+
+                        var status = (int)resp.StatusCode;
+                        if (status == 401 || status == 403)
+                        {
+                            message = message ?? "Seerr rejected the bot account's email or password.";
+                        }
+
+                        throw new SeerrException(message ?? ("Seerr bot login returned HTTP " + status), status);
+                    }
+
+                    var cookie = ExtractSessionCookie(resp);
+                    if (cookie == null)
+                    {
+                        throw new SeerrException("Seerr accepted the bot login but returned no session cookie.");
+                    }
+
+                    return cookie;
+                }
+            }
+        }
+
+        private static string ExtractSessionCookie(HttpResponseMessage resp)
+        {
+            if (!resp.Headers.TryGetValues("Set-Cookie", out var cookies))
+            {
+                return null;
+            }
+
+            const string marker = "connect.sid=";
+            foreach (var header in cookies)
+            {
+                var idx = header.IndexOf(marker, StringComparison.Ordinal);
+                if (idx < 0)
+                {
+                    continue;
+                }
+
+                var rest = header.Substring(idx + marker.Length);
+                var end = rest.IndexOf(';');
+                var value = end >= 0 ? rest.Substring(0, end) : rest;
+                return marker + value;
+            }
+
+            return null;
         }
 
         /// <summary>Makes a Seerr-relative path (avatars) absolute.</summary>
@@ -390,19 +557,29 @@ namespace Lobby.Services
                 .FirstOrDefault();
         }
 
-        private async Task<T> Send<T>(HttpMethod method, string path, string jsonBody, CancellationToken ct, string baseUrl = null, string apiKey = null)
+        private async Task<T> Send<T>(HttpMethod method, string path, string jsonBody, CancellationToken ct, string baseUrl = null, string apiKey = null, string cookie = null)
         {
             var c = Plugin.Instance.Configuration;
             baseUrl = (baseUrl ?? c.SeerrUrl ?? string.Empty).Trim().TrimEnd('/');
-            apiKey = (apiKey ?? c.SeerrApiKey ?? string.Empty).Trim();
-            if (baseUrl.Length == 0 || apiKey.Length == 0)
+            apiKey = cookie != null ? null : (apiKey ?? c.SeerrApiKey ?? string.Empty).Trim();
+            if (baseUrl.Length == 0 || (cookie == null && apiKey.Length == 0))
             {
                 throw new SeerrException("Seerr is not configured in the Lobby plugin settings.");
             }
 
             using (var req = new HttpRequestMessage(method, baseUrl + path))
             {
-                req.Headers.TryAddWithoutValidation("X-Api-Key", apiKey);
+                // A session cookie and the API key are mutually exclusive: with both present Seerr honours the
+                // API key (admin), which would auto-approve. Approval-mode requests send only the cookie.
+                if (cookie != null)
+                {
+                    req.Headers.TryAddWithoutValidation("Cookie", cookie);
+                }
+                else
+                {
+                    req.Headers.TryAddWithoutValidation("X-Api-Key", apiKey);
+                }
+
                 req.Headers.TryAddWithoutValidation("Accept", "application/json");
                 if (jsonBody != null)
                 {

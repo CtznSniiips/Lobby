@@ -112,6 +112,14 @@
                             <input id="cfSeerrKey" type="password" autocomplete="new-password" />
                         </div>
                         <div class="cf-field">
+                            <label for="cfSeerrBotEmail">Request bot account — email (optional)</label>
+                            <input id="cfSeerrBotEmail" type="email" autocomplete="off" placeholder="Optional — for requests needing approval" />
+                        </div>
+                        <div class="cf-field">
+                            <label for="cfSeerrBotPassword">Request bot account — password</label>
+                            <input id="cfSeerrBotPassword" type="password" autocomplete="new-password" />
+                        </div>
+                        <div class="cf-field">
                             <label for="cfTmdbKey">TMDB API key (optional)</label>
                             <input id="cfTmdbKey" type="password" autocomplete="new-password" placeholder="Optional — for hero logos" />
                         </div>
@@ -121,12 +129,15 @@
                         </div>
                     </div>
                     <p class="cf-help" style="margin-top:.6em;">The TMDB key is optional. With it, the featured hero shows a title logo for Seerr titles that aren't in your library yet; without it, the hero uses plain text. Get a free v3 API key at themoviedb.org → Settings → API.</p>
+                    <p class="cf-help" style="margin-top:.6em;">Optional: to make requests wait for admin approval, create a dedicated non-admin Seerr account, give it the <strong>Manage Users</strong> permission with Auto-Approve off, enter its login above, and turn on "Require approval" below. Requests are then submitted as that account on behalf of the linked viewer, so Seerr holds them for approval (unless the viewer has Auto-Approve). Unlinked TVs are blocked in this mode; grant one access by adding a manual account link.</p>
                     <div class="cf-checks" style="margin-top:.8em;">
                         <label><input type="checkbox" id="cfRequestsEnabled" /> Allow requests from TVs</label>
+                        <label><input type="checkbox" id="cfRequireApproval" /> Require approval (submit requests as the bot account)</label>
                     </div>
                     <div class="cf-actions">
                         <button type="button" class="cf-btn cf-btn-primary" data-cf="save-settings">Save</button>
                         <button type="button" class="cf-btn" data-cf="test-seerr">Test connection</button>
+                        <button type="button" class="cf-btn" data-cf="test-seerr-bot">Test bot login</button>
                     </div>
                     <div class="cf-message" data-cf="seerr-message"></div>
                 </div>
@@ -451,6 +462,10 @@
             $('#cfSeerrUrl').value = s.SeerrUrl || '';
             $('#cfSeerrKey').value = '';
             $('#cfSeerrKey').placeholder = s.HasSeerrApiKey ? 'Saved. Leave blank to keep it' : 'Paste your Seerr API key';
+            $('#cfSeerrBotEmail').value = s.SeerrBotEmail || '';
+            $('#cfSeerrBotPassword').value = '';
+            $('#cfSeerrBotPassword').placeholder = s.HasSeerrBotPassword ? 'Saved. Leave blank to keep it' : 'Bot account password';
+            $('#cfRequireApproval').checked = !!s.RequireApproval;
             $('#cfTmdbKey').value = '';
             $('#cfTmdbKey').placeholder = s.HasTmdbApiKey ? 'Saved. Leave blank to keep it' : 'Optional — for hero logos';
             $('#cfRequestsEnabled').checked = !!s.RequestsEnabled;
@@ -469,6 +484,9 @@
             var s = {
                 SeerrUrl: $('#cfSeerrUrl').value.trim(),
                 SeerrApiKey: $('#cfSeerrKey').value.trim(),
+                SeerrBotEmail: $('#cfSeerrBotEmail').value.trim(),
+                SeerrBotPassword: $('#cfSeerrBotPassword').value,
+                RequireApproval: $('#cfRequireApproval').checked,
                 TmdbApiKey: $('#cfTmdbKey').value.trim(),
                 RequestsEnabled: $('#cfRequestsEnabled').checked,
                 FallbackSeerrUserId: parseInt($('#cfFallback').value, 10) || 0,
@@ -561,6 +579,14 @@
                     SeerrUrl: $('#cfSeerrUrl').value.trim(),
                     SeerrApiKey: $('#cfSeerrKey').value.trim()
                 }).then(function (r) { show(msg, r.Message, r.Ok); }, function (err) { show(msg, err.message, false); });
+            } else if (name === 'test-seerr-bot') {
+                var bmsg = cf('seerr-message');
+                show(bmsg, 'Testing bot login…', true);
+                api('POST', 'Lobby/Admin/Seerr/TestBot', {
+                    SeerrUrl: $('#cfSeerrUrl').value.trim(),
+                    SeerrBotEmail: $('#cfSeerrBotEmail').value.trim(),
+                    SeerrBotPassword: $('#cfSeerrBotPassword').value
+                }).then(function (r) { show(bmsg, r.Message, r.Ok); }, function (err) { show(bmsg, err.message, false); });
             } else if (name === 'save-settings') {
                 // Report next to whichever Save was pressed (Seerr card or the defaults section).
                 var smsg = target.closest('.cf-card') && target.closest('.cf-card').querySelector('[data-cf="seerr-message"]')
