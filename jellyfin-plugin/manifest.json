@@ -26,11 +26,11 @@
       },
       {
         "version": "0.1.4.0",
-        "changelog": "- Added an optional \"require approval\" mode for Seerr requests (Settings \u2192 Seerr). A request sent with\n  the Seerr API key is treated as an admin action and auto-approved. When you set up a dedicated non-admin\n  Seerr account (with the **Manage Users** permission and Auto-Approve off), enter its login, and turn on\n  \"Require approval\", requests are submitted under that account's session on behalf of the linked Seerr\n  user, so Seerr holds them for admin approval unless the requester has Auto-Approve. In this mode the\n  fallback user is ignored and unlinked TVs are blocked; grant one access with a manual account link.\n  The API key is still used for all reads. Off by default \u2014 existing setups are unchanged. Added a\n  `POST /Lobby/Admin/Seerr/TestBot` endpoint and a \"Test bot login\" button.\n",
+        "changelog": "- Added an optional TMDB API key (Settings \u2192 Seerr). When set, the featured/hero area fetches a title\n  logo from TMDB for Seerr titles that aren't in the library yet, so the hero shows the logo instead of\n  plain text. Without a key it's disabled and the hero behaves as before; library titles keep using\n  their own server logo either way. Logos are cached for 24h (hits and misses) to avoid re-querying TMDB.\n",
         "targetAbi": "12.4.0.0",
-        "sourceUrl": "https://github.com/CtznSniiips/Lobby/releases/download/jellyfin-plugin-v0.1.5/lobby_0.1.4.0.zip",
-        "checksum": "483d4024010cdd6ceebe5ff249097a8c",
-        "timestamp": "2026-12-09T20:36:14Z"
+        "sourceUrl": "https://github.com/CtznSniiips/Lobby/releases/download/jellyfin-plugin-v0.1.4/lobby_0.1.4.0.zip",
+        "checksum": "25cccbd6f451ddc51d76cbb57550f027",
+        "timestamp": "2026-11-27T19:48:53Z"
       },
       {
         "version": "0.1.3.0",
