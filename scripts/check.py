@@ -46,4 +46,29 @@ for wall in walls:
     assert (app / ('assets/wallpapers/' + wall_id + '-panel.jpg')).is_file(), 'Missing panel backdrop: ' + wall_id
 for icon in ['stremio', 'netflix', 'disneyplus', 'youtube', 'appletv', 'primevideo', 'abciview', 'sbs', 'applemusic', 'art', 'apps', 'settings']:
     assert (app / ('assets/icons/' + icon + '.svg')).is_file(), 'Missing icon: ' + icon
+
+
+def csproj_field(text, name, where):
+    match = re.search(r'<' + name + r'>\s*([^<]+?)\s*</' + name + r'>', text)
+    assert match, 'Missing <' + name + '> in ' + where
+    return match.group(1)
+
+
+# The plugin version fields must stay in lockstep. The Emby update checker compares the running
+# AssemblyVersion against the release tag (from <Version>), so a stale AssemblyVersion means "update
+# available" forever; the Jellyfin manifest is built from <AssemblyVersion>, so a stale one mislabels the
+# release. <Version> is x.y.z and <AssemblyVersion>/<FileVersion> must be exactly x.y.z.0.
+for plugin in ['jellyfin-plugin', 'emby-plugin']:
+    where = plugin + '/Lobby/Lobby.csproj'
+    text = (root / plugin / 'Lobby' / 'Lobby.csproj').read_text()
+    version = csproj_field(text, 'Version', where)
+    assert re.fullmatch(r'\d+\.\d+\.\d+', version), where + ': <Version> must be x.y.z, got ' + version
+    expected = version + '.0'
+    for name in ['AssemblyVersion', 'FileVersion']:
+        got = csproj_field(text, name, where)
+        assert got == expected, (
+            where + ': <' + name + '> is ' + got + ' but <Version> is ' + version + ' (expected ' + expected
+            + '). Bump <Version>, <AssemblyVersion> and <FileVersion> together.')
+
 print('Widget identity, version and bundled resources are valid.')
+print('Plugin version fields (Version/AssemblyVersion/FileVersion) are in sync.')
