@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.16
+
+- Packaging fix: 0.9.15 bumped the plugin version but left `AssemblyVersion`/`FileVersion` at 0.9.14, so
+  the update checker (which reads the running assembly version) kept showing "update available" even after
+  updating and restarting. All version fields are now in sync. No functional changes from 0.9.15. Update to
+  0.9.16 and restart Emby Server to clear the notice.
+
 ## 0.9.15
 
 - Added an optional "require approval" mode for Seerr requests (Settings → Seerr). A request sent with
