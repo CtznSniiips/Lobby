@@ -1,3 +1,9 @@
+## 0.1.6
+
+- Packaging fix: 0.1.5 bumped the plugin version but left `AssemblyVersion`/`FileVersion` at 0.1.4. Since
+  the repository manifest is built from `AssemblyVersion`, the 0.1.5 code was published to the manifest as
+  0.1.4. All version fields are now in sync. No functional changes from 0.1.5.
+
 ## 0.1.5
 
 - Added an optional "require approval" mode for Seerr requests (Settings → Seerr). A request sent with
