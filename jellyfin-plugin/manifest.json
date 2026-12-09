@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/CtznSniiips/Lobby/main/jellyfin-plugin/Lobby/thumb.png",
     "versions": [
       {
+        "version": "0.1.6.0",
+        "changelog": "- Packaging fix: 0.1.5 bumped the plugin version but left `AssemblyVersion`/`FileVersion` at 0.1.4. Since\n  the repository manifest is built from `AssemblyVersion`, the 0.1.5 code was published to the manifest as\n  0.1.4. All version fields are now in sync. No functional changes from 0.1.5.\n",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/CtznSniiips/Lobby/releases/download/jellyfin-plugin-v0.1.6/lobby_0.1.6.0.zip",
+        "checksum": "07ee6333c90a92916ca0b189deb8990b",
+        "timestamp": "2026-12-09T20:58:44Z"
+      },
+      {
         "version": "0.1.4.0",
         "changelog": "- Added an optional \"require approval\" mode for Seerr requests (Settings \u2192 Seerr). A request sent with\n  the Seerr API key is treated as an admin action and auto-approved. When you set up a dedicated non-admin\n  Seerr account (with the **Manage Users** permission and Auto-Approve off), enter its login, and turn on\n  \"Require approval\", requests are submitted under that account's session on behalf of the linked Seerr\n  user, so Seerr holds them for admin approval unless the requester has Auto-Approve. In this mode the\n  fallback user is ignored and unlinked TVs are blocked; grant one access with a manual account link.\n  The API key is still used for all reads. Off by default \u2014 existing setups are unchanged. Added a\n  `POST /Lobby/Admin/Seerr/TestBot` endpoint and a \"Test bot login\" button.\n",
         "targetAbi": "12.4.0.0",
