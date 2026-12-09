@@ -1,3 +1,8 @@
+## 0.1.7
+
+- Settings → Seerr: the "Require approval" checkbox was pushed to the far right of the card (the checkbox
+  row is an auto-fit grid). The two request checkboxes now stack together on the left.
+
 ## 0.1.6
 
 - Packaging fix: 0.1.5 bumped the plugin version but left `AssemblyVersion`/`FileVersion` at 0.1.4. Since
