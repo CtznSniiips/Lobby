@@ -201,6 +201,9 @@ namespace Lobby.Services
         private readonly ConcurrentDictionary<string, Tuple<DateTime, string>> _logoCache =
             new ConcurrentDictionary<string, Tuple<DateTime, string>>();
 
+        // TMDB keyword names (id -> name) for the Seasonal editor's chips. Names rarely change; cached for the process.
+        private readonly ConcurrentDictionary<int, string> _keywordNameCache = new ConcurrentDictionary<int, string>();
+
         // Bot-account session (cookie) used to submit requests in approval mode. Shared across instances;
         // re-logged in when it expires, when the credentials/URL change, or after a 401/403.
         private static readonly SemaphoreSlim BotLoginLock = new SemaphoreSlim(1, 1);
