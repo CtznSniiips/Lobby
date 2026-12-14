@@ -234,6 +234,13 @@ saved key). Response `SeerrTestResult`: `Ok`, `Message`, `UserCount`.
 Seerr users for linking. Query: `Refresh` (bool, bypass cache). Response `SeerrUsersResult`:
 `Users[]` of `SeerrUserView { Id, Name, Email, EmbyUserId, AvatarUrl }`, plus `Error`.
 
+### `GET /Lobby/Admin/Seerr/Keywords`
+
+Searches TMDB keywords by name through Seerr (no separate TMDB key needed) — powers the Seasonal
+editor's "Find keyword IDs" helper. Query: `Query` (the name to search). Uses the saved Seerr
+connection. Response `KeywordSearchResult`: `Ok`, `Message` (set when not configured, nothing matched,
+or on error), and `Keywords[]` of `{ Id, Name }` (up to 25 matches).
+
 ### `POST /Lobby/Admin/Links/Sync`
 
 Rebuilds automatic links from Seerr and suggests matches; manual links are kept. Response

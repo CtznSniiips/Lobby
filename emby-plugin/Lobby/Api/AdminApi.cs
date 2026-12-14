@@ -53,6 +53,13 @@ namespace Lobby.Api
         public bool Refresh { get; set; }
     }
 
+    [Route("/Lobby/Admin/Seerr/Keywords", "GET", Summary = "Searches TMDB keywords by name through Seerr, for the Seasonal editor.")]
+    [Authenticated(Roles = "Admin")]
+    public class SearchSeerrKeywords : IReturn<KeywordSearchResult>
+    {
+        public string Query { get; set; }
+    }
+
     [Route("/Lobby/Admin/Links/Sync", "POST", Summary = "Rebuilds automatic links from Seerr and suggests matches. Manual links are kept.")]
     [Authenticated(Roles = "Admin")]
     public class SyncLinks : IReturn<SyncReport>
@@ -276,6 +283,19 @@ namespace Lobby.Api
     {
         public List<SeerrUserView> Users { get; set; } = new List<SeerrUserView>();
         public string Error { get; set; }
+    }
+
+    public class KeywordView
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+    }
+
+    public class KeywordSearchResult
+    {
+        public bool Ok { get; set; }
+        public string Message { get; set; }
+        public List<KeywordView> Keywords { get; set; } = new List<KeywordView>();
     }
 
     public class OkResult
@@ -502,6 +522,33 @@ namespace Lobby.Api
             catch (SeerrException ex)
             {
                 result.Error = ex.Message;
+            }
+
+            return result;
+        }
+
+        public async Task<object> Get(SearchSeerrKeywords request)
+        {
+            var result = new KeywordSearchResult();
+            if (!Runtime.Seerr.IsConfigured)
+            {
+                result.Message = "Connect Seerr first (save the URL and API key above).";
+                return result;
+            }
+
+            try
+            {
+                var keywords = await Runtime.Seerr.SearchKeywords(request.Query ?? string.Empty, CancellationToken.None).ConfigureAwait(false);
+                result.Ok = true;
+                result.Keywords = keywords.Take(25).Select(k => new KeywordView { Id = k.Id, Name = k.Name }).ToList();
+                if (result.Keywords.Count == 0)
+                {
+                    result.Message = "No keywords matched. Try a different word.";
+                }
+            }
+            catch (SeerrException ex)
+            {
+                result.Message = ex.Message;
             }
 
             return result;

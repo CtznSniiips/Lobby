@@ -9,7 +9,8 @@
   (Oct 1–31) ship as editable/removable defaults. Timing is **Auto** (follows the date) by default, with a
   manual override to force a specific season for testing or to run one off-season. Movies only for now.
   Toggle the row's global default under **Default rows → Seasonal (Seerr)**; per-TV visibility and order
-  work like any other row.
+  work like any other row. A **Find keyword IDs** box in the editor searches TMDB by name through Seerr
+  and adds the ID you pick to the keyword box you were editing, so you don't have to look IDs up by hand.
 
 ## 0.9.17
 

@@ -120,6 +120,7 @@ define([], function () {
         var state = null;
         var seerrUsers = [];
         var links = [];
+        var lastKwInput = null;
 
         function $(sel) { return view.querySelector(sel); }
         function cf(name) { return view.querySelector('[data-cf="' + name + '"]'); }
@@ -265,6 +266,33 @@ define([], function () {
             }).filter(function (s) { return s.Name || s.Keywords.length; });
         }
 
+        function kwSearch() {
+            var q = $('#cfKwSearch').value.trim();
+            var box = $('#cfKwResults');
+            if (!q) { box.innerHTML = ''; return; }
+            box.textContent = 'Searching…';
+            api('GET', 'Lobby/Admin/Seerr/Keywords?Query=' + encodeURIComponent(q)).then(function (r) {
+                if (!r.Ok || !r.Keywords || r.Keywords.length === 0) {
+                    box.textContent = r.Message || 'No keywords matched.';
+                    return;
+                }
+                box.innerHTML = r.Keywords.map(function (k) {
+                    return '<button type="button" class="cf-btn kw-pick" data-kw="' + k.Id + '" style="margin:.15em .3em .15em 0;">' +
+                        esc(k.Name) + ' <span style="opacity:.6;">#' + k.Id + '</span></button>';
+                }).join('');
+            }, function (err) { box.textContent = err.message; });
+        }
+
+        function addKeyword(id) {
+            var input = (lastKwInput && view.contains(lastKwInput)) ? lastKwInput : $('#cfSeasonsBody').querySelector('.s-kw');
+            if (!input) { return; }
+            var ids = input.value.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x.length; });
+            if (ids.indexOf(String(id)) === -1) { ids.push(String(id)); }
+            input.value = ids.join(', ');
+            input.focus();
+            lastKwInput = input;
+        }
+
         function collectSettings() {
             var s = {
                 SeerrUrl: $('#cfSeerrUrl').value.trim(),
@@ -391,10 +419,29 @@ define([], function () {
 
         // ---- events ----
 
+        view.addEventListener('focusin', function (e) {
+            if (e.target && e.target.classList && e.target.classList.contains('s-kw')) {
+                lastKwInput = e.target;
+            }
+        });
+
+        view.addEventListener('keydown', function (e) {
+            if (e.target && e.target.id === 'cfKwSearch' && (e.key === 'Enter' || e.keyCode === 13)) {
+                e.preventDefault();
+                kwSearch();
+            }
+        });
+
         view.addEventListener('click', function (e) {
             var target = e.target;
             var name = target.getAttribute('data-cf');
             var act = target.getAttribute('data-act');
+
+            var pick = target.closest ? target.closest('.kw-pick') : null;
+            if (pick) {
+                addKeyword(parseInt(pick.getAttribute('data-kw'), 10));
+                return;
+            }
 
             if (target.classList && target.classList.contains('s-del')) {
                 var delRow = target.closest('tr');
@@ -402,7 +449,9 @@ define([], function () {
                 return;
             }
 
-            if (name === 'add-season') {
+            if (name === 'kw-search') {
+                kwSearch();
+            } else if (name === 'add-season') {
                 $('#cfSeasonsBody').insertAdjacentHTML('beforeend', seasonRow({ Name: '', Keywords: [], Enabled: true }));
             } else if (name === 'refresh') {
                 load(true);

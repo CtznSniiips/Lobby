@@ -212,6 +212,19 @@ namespace Lobby.Controllers
         public string Error { get; set; }
     }
 
+    public class KeywordView
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+    }
+
+    public class KeywordSearchResult
+    {
+        public bool Ok { get; set; }
+        public string Message { get; set; }
+        public List<KeywordView> Keywords { get; set; } = new List<KeywordView>();
+    }
+
     public class OkResult
     {
         public bool Ok { get; set; } = true;
@@ -430,6 +443,34 @@ namespace Lobby.Controllers
             catch (SeerrException ex)
             {
                 result.Error = ex.Message;
+            }
+
+            return LobbyJson.Of(result);
+        }
+
+        [HttpGet("Seerr/Keywords")]
+        public async Task<IActionResult> SearchSeerrKeywords([FromQuery] string query)
+        {
+            var result = new KeywordSearchResult();
+            if (!Runtime.Seerr.IsConfigured)
+            {
+                result.Message = "Connect Seerr first (save the URL and API key above).";
+                return LobbyJson.Of(result);
+            }
+
+            try
+            {
+                var keywords = await Runtime.Seerr.SearchKeywords(query ?? string.Empty, CancellationToken.None).ConfigureAwait(false);
+                result.Ok = true;
+                result.Keywords = keywords.Take(25).Select(k => new KeywordView { Id = k.Id, Name = k.Name }).ToList();
+                if (result.Keywords.Count == 0)
+                {
+                    result.Message = "No keywords matched. Try a different word.";
+                }
+            }
+            catch (SeerrException ex)
+            {
+                result.Message = ex.Message;
             }
 
             return LobbyJson.Of(result);
