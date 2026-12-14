@@ -69,6 +69,12 @@
         #lobbyConfigPage .cf-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .2em 1.2em; }
         #lobbyConfigPage .cf-checks label { display: flex; align-items: center; gap: .5em; padding: .35em 0; cursor: pointer; }
         #lobbyConfigPage .cf-checks input { width: 1.1em; height: 1.1em; }
+        #lobbyConfigPage #cfSeasonalCard { position: relative; }
+        #lobbyConfigPage .cf-kw-drop { position: absolute; z-index: 20; max-height: 16em; overflow: auto; background: #fff; color: #111; border: 1px solid rgba(0,0,0,.25); border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.35); padding: .25em 0; }
+        #lobbyConfigPage .cf-kw-item { display: block; width: 100%; text-align: left; font: inherit; color: #111; background: none; border: 0; cursor: pointer; padding: .4em .7em; white-space: nowrap; }
+        #lobbyConfigPage .cf-kw-item:hover, #lobbyConfigPage .cf-kw-item.active { background: rgba(82,181,75,.18); }
+        #lobbyConfigPage .cf-kw-item .cf-kw-id { opacity: .55; margin-left: .4em; }
+        #lobbyConfigPage .cf-kw-note { padding: .4em .7em; color: #111; opacity: .7; font-size: .9em; }
     </style>
 
     <div data-role="content">
@@ -240,10 +246,11 @@
                     The <strong>Seasonal</strong> row shows movies for a set of TMDB keywords during a date window — e.g.
                     Christmas or Halloween. <em>Auto</em> shows whichever enabled season's window contains today; <em>Force</em>
                     turns one on regardless of date (handy for testing). While a season is active, one of its titles also
-                    features in the hero. Find keyword IDs on themoviedb.org (open a title → Keywords); e.g. 207317 is
-                    <code>christmas</code>. Keep the "Seasonal (Seerr)" switch above on for the row to show.
+                    features in the hero. In the <strong>Keyword IDs</strong> box, type a name (e.g. <code>christmas</code>)
+                    to search TMDB through Seerr and click a match to add its ID, or paste IDs directly. Keep the
+                    "Seasonal (Seerr)" switch above on for the row to show.
                 </p>
-                <div class="cf-card">
+                <div class="cf-card" id="cfSeasonalCard">
                     <div class="cf-grid">
                         <div class="cf-field">
                             <label for="cfSeasonalMode">Seasonal row</label>
@@ -268,16 +275,7 @@
                         <tbody id="cfSeasonsBody"></tbody>
                     </table>
                     <div class="cf-actions"><button type="button" class="cf-btn" data-cf="add-season">Add season</button></div>
-
-                    <div class="cf-field" style="margin-top:1.1em;">
-                        <label for="cfKwSearch">Find keyword IDs</label>
-                        <div style="display:flex;flex-wrap:wrap;align-items:center;">
-                            <input type="text" id="cfKwSearch" placeholder="e.g. christmas" style="flex:1 1 12em;min-width:10em;" />
-                            <button type="button" class="cf-btn" data-cf="kw-search" style="margin-left:.4em;">Search</button>
-                        </div>
-                        <div class="cf-hint">Searches TMDB through Seerr. Click a result to add its ID to the last Keyword IDs box you clicked in.</div>
-                        <div id="cfKwResults" class="cf-kw-results" style="margin-top:.5em;"></div>
-                    </div>
+                    <div id="cfKwDrop" class="cf-kw-drop" style="display:none;"></div>
                 </div>
 
                 <h2 style="margin-top:1.6em;">Requests</h2>
@@ -421,7 +419,8 @@
         var state = null;
         var seerrUsers = [];
         var links = [];
-        var lastKwInput = null;
+        var activeKwInput = null;
+        var kwTimer = null;
 
         function $(sel) { return view.querySelector(sel); }
         function cf(name) { return view.querySelector('[data-cf="' + name + '"]'); }
@@ -567,31 +566,67 @@
             }).filter(function (s) { return s.Name || s.Keywords.length; });
         }
 
-        function kwSearch() {
-            var q = $('#cfKwSearch').value.trim();
-            var box = $('#cfKwResults');
-            if (!q) { box.innerHTML = ''; return; }
-            box.textContent = 'Searching…';
-            api('GET', 'Lobby/Admin/Seerr/Keywords?Query=' + encodeURIComponent(q)).then(function (r) {
-                if (!r.Ok || !r.Keywords || r.Keywords.length === 0) {
-                    box.textContent = r.Message || 'No keywords matched.';
-                    return;
-                }
-                box.innerHTML = r.Keywords.map(function (k) {
-                    return '<button type="button" class="cf-btn kw-pick" data-kw="' + k.Id + '" style="margin:.15em .3em .15em 0;">' +
-                        esc(k.Name) + ' <span style="opacity:.6;">#' + k.Id + '</span></button>';
-                }).join('');
-            }, function (err) { box.textContent = err.message; });
+        // The token being typed is the text after the last comma; searched by name only when it has a letter.
+        function kwToken(raw) {
+            var at = raw.lastIndexOf(',');
+            return { head: at === -1 ? '' : raw.substring(0, at + 1), token: (at === -1 ? raw : raw.substring(at + 1)).trim() };
         }
 
-        function addKeyword(id) {
-            var input = (lastKwInput && view.contains(lastKwInput)) ? lastKwInput : $('#cfSeasonsBody').querySelector('.s-kw');
-            if (!input) { return; }
-            var ids = input.value.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x.length; });
+        function hideKwDrop() {
+            var drop = $('#cfKwDrop');
+            drop.style.display = 'none';
+            drop.innerHTML = '';
+        }
+
+        function positionKwDrop(input) {
+            var card = $('#cfSeasonalCard');
+            var cr = card.getBoundingClientRect();
+            var ir = input.getBoundingClientRect();
+            var drop = $('#cfKwDrop');
+            drop.style.left = (ir.left - cr.left) + 'px';
+            drop.style.top = (ir.bottom - cr.top + 2) + 'px';
+            drop.style.minWidth = Math.max(ir.width, 200) + 'px';
+        }
+
+        function showKwNote(input, text) {
+            var drop = $('#cfKwDrop');
+            drop.innerHTML = '<div class="cf-kw-note"></div>';
+            drop.firstChild.textContent = text;
+            positionKwDrop(input);
+            drop.style.display = 'block';
+        }
+
+        function onKwInput(input) {
+            activeKwInput = input;
+            var token = kwToken(input.value).token;
+            if (kwTimer) { clearTimeout(kwTimer); kwTimer = null; }
+            if (token.length < 2 || !/[a-z]/i.test(token)) { hideKwDrop(); return; }
+            kwTimer = setTimeout(function () {
+                // Ignore a stale response if focus moved to another keyword box meanwhile.
+                if (activeKwInput !== input) { return; }
+                api('GET', 'Lobby/Admin/Seerr/Keywords?Query=' + encodeURIComponent(token)).then(function (r) {
+                    if (activeKwInput !== input || kwToken(input.value).token !== token) { return; }
+                    if (!r.Ok || !r.Keywords || r.Keywords.length === 0) { showKwNote(input, r.Message || 'No keywords matched.'); return; }
+                    var drop = $('#cfKwDrop');
+                    drop.innerHTML = r.Keywords.map(function (k) {
+                        return '<button type="button" class="cf-kw-item" data-kw="' + k.Id + '">' +
+                            esc(k.Name) + '<span class="cf-kw-id">#' + k.Id + '</span></button>';
+                    }).join('');
+                    positionKwDrop(input);
+                    drop.style.display = 'block';
+                }, function (err) { showKwNote(input, err.message); });
+            }, 250);
+        }
+
+        // Replace the name being typed with the chosen ID, leaving a trailing comma to type the next.
+        function pickKeyword(id) {
+            var input = activeKwInput;
+            if (!input) { hideKwDrop(); return; }
+            var ids = kwToken(input.value).head.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x.length; });
             if (ids.indexOf(String(id)) === -1) { ids.push(String(id)); }
-            input.value = ids.join(', ');
+            input.value = ids.join(', ') + ', ';
+            hideKwDrop();
             input.focus();
-            lastKwInput = input;
         }
 
         function collectSettings() {
@@ -682,16 +717,30 @@
 
         // ---- events ----
 
-        view.addEventListener('focusin', function (e) {
+        view.addEventListener('input', function (e) {
             if (e.target && e.target.classList && e.target.classList.contains('s-kw')) {
-                lastKwInput = e.target;
+                onKwInput(e.target);
+            }
+        });
+
+        // mousedown fires before the input's blur, so the pick isn't lost to the dropdown hiding.
+        $('#cfKwDrop').addEventListener('mousedown', function (e) {
+            var item = e.target.closest ? e.target.closest('.cf-kw-item') : null;
+            if (item) {
+                e.preventDefault();
+                pickKeyword(parseInt(item.getAttribute('data-kw'), 10));
+            }
+        });
+
+        view.addEventListener('focusout', function (e) {
+            if (e.target && e.target.classList && e.target.classList.contains('s-kw')) {
+                setTimeout(hideKwDrop, 150);
             }
         });
 
         view.addEventListener('keydown', function (e) {
-            if (e.target && e.target.id === 'cfKwSearch' && (e.key === 'Enter' || e.keyCode === 13)) {
-                e.preventDefault();
-                kwSearch();
+            if (e.target && e.target.classList && e.target.classList.contains('s-kw') && (e.key === 'Escape' || e.keyCode === 27)) {
+                hideKwDrop();
             }
         });
 
@@ -700,21 +749,13 @@
             var name = target.getAttribute('data-cf');
             var act = target.getAttribute('data-act');
 
-            var pick = target.closest ? target.closest('.kw-pick') : null;
-            if (pick) {
-                addKeyword(parseInt(pick.getAttribute('data-kw'), 10));
-                return;
-            }
-
             if (target.classList && target.classList.contains('s-del')) {
                 var tr = target.closest('tr');
                 if (tr) { tr.parentNode.removeChild(tr); }
                 return;
             }
 
-            if (name === 'kw-search') {
-                kwSearch();
-            } else if (name === 'add-season') {
+            if (name === 'add-season') {
                 $('#cfSeasonsBody').insertAdjacentHTML('beforeend', seasonRow({ Name: '', Keywords: [], Enabled: true }));
             } else if (name === 'refresh') {
                 load(true);
