@@ -1,3 +1,8 @@
+## 0.1.12
+
+- Settings page is now organised into tabs (TVs, Seerr, Links, Defaults) so you don't have to
+  scroll through every section — pick a tab to see just that section. The last tab you used is remembered.
+
 ## 0.1.11
 
 - Seasonal editor: the Name and Start/End month-day inputs now use the plugin's own input styling
