@@ -46,6 +46,7 @@ namespace Lobby.Services
         public const string RecentlyAdded = "recentlyadded";
         public const string LiveNow = "livenow";
         public const string Sports = "sports";
+        public const string Seasonal = "seerr-seasonal";
         public const string SeerrTrending = "seerr-trending";
         public const string SeerrMovies = "seerr-movies";
         public const string SeerrShows = "seerr-tv";
@@ -58,6 +59,7 @@ namespace Lobby.Services
             new RowDefinition(RecentlyAdded, "Recently Added", "library"),
             new RowDefinition(LiveNow, "On Now", "livetv"),
             new RowDefinition(Sports, "Your Teams", "livetv"),
+            new RowDefinition(Seasonal, "Seasonal", "seerr"),
             new RowDefinition(SeerrTrending, "Trending", "seerr"),
             new RowDefinition(SeerrMovies, "Popular Movies", "seerr"),
             new RowDefinition(SeerrShows, "Popular Shows", "seerr"),
@@ -79,6 +81,7 @@ namespace Lobby.Services
             if (!c.ShowRecentlyAdded) hidden.Add(RecentlyAdded);
             if (!c.ShowLiveNow) hidden.Add(LiveNow);
             if (!c.ShowSports) hidden.Add(Sports);
+            if (!c.ShowSeasonal) hidden.Add(Seasonal);
             if (!c.ShowSeerrTrending) hidden.Add(SeerrTrending);
             if (!c.ShowSeerrPopularMovies) hidden.Add(SeerrMovies);
             if (!c.ShowSeerrPopularShows) hidden.Add(SeerrShows);

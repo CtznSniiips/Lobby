@@ -108,7 +108,7 @@
   var M = { cfg: null, data: null, rows: [], loading: false, error: null, at: 0, request: 0, unauthorized: false,
     featured: [], cols: {}, row: 0, settings: null, settingsLoading: false, settingsError: null, saving: null, note: null, timer: 0, weather: null, weatherCfg: null };
   var MEDIA_KINDS = ['movie', 'episode', 'series', 'program', 'discover'];
-  var REASON_NAMES = { game: 'Your team', resume: 'Continue watching', nextup: 'Up next', 'new': 'New in your library', trending: 'Trending' };
+  var REASON_NAMES = { game: 'Your team', resume: 'Continue watching', nextup: 'Up next', 'new': 'New in your library', trending: 'Trending', seasonal: 'Seasonal' };
   var STATUS_NAMES = { available: 'Available', partial: 'Partly available', processing: 'Processing', requested: 'Requested' };
   var SOURCE_NAMES = { library: 'From your Emby library', livetv: 'From Emby Live TV', seerr: 'From Seerr' };
   var REFRESH_MS = 5 * 60000;

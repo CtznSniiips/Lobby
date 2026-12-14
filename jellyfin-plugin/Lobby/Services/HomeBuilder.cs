@@ -205,6 +205,16 @@ namespace Lobby.Services
 
             // Seerr calls run in parallel with the local queries.
             var seerrTasks = new List<Tuple<string, string, Task<List<SeerrMedia>>>>();
+
+            // The seasonal row/hero follow today's date (or the admin's forced season). The hero draws on it even
+            // when this TV hides the row, the same way Trending feeds the hero.
+            var activeSeason = Seasons.Active(Plugin.Instance.Configuration, DateTime.Now);
+            var seasonalTask = _seerr.IsConfigured && activeSeason != null ? SafeDiscoverKeywords(Seasons.KeywordParam(activeSeason), ct) : null;
+            if (seasonalTask != null && settings.IsVisible(TvSettings.Seasonal))
+            {
+                seerrTasks.Add(Tuple.Create(TvSettings.Seasonal, "seasonal", seasonalTask));
+            }
+
             if (_seerr.IsConfigured)
             {
                 if (settings.IsVisible(TvSettings.SeerrTrending)) seerrTasks.Add(Tuple.Create(TvSettings.SeerrTrending, "trending", SafeDiscover("trending", ct)));
@@ -330,7 +340,8 @@ namespace Lobby.Services
                     continue;
                 }
 
-                var row = new HomeRow { Id = t.Item1, Title = TvSettings.FindRow(t.Item1).Title, Layout = "poster" };
+                var title = t.Item1 == TvSettings.Seasonal && activeSeason != null ? activeSeason.Name : TvSettings.FindRow(t.Item1).Title;
+                var row = new HomeRow { Id = t.Item1, Title = title, Layout = "poster" };
                 row.Items.AddRange(results.Take(fetch).Select(MapSeerr));
                 if (row.Items.Count > 0)
                 {
@@ -341,7 +352,7 @@ namespace Lobby.Services
             var featured = new List<HomeItem>();
             try
             {
-                featured = await BuildFeatured(user, tv.SportsTeams ?? Array.Empty<string>(), featuredTrending, ct).ConfigureAwait(false);
+                featured = await BuildFeatured(user, tv.SportsTeams ?? Array.Empty<string>(), featuredTrending, seasonalTask, ct).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -413,7 +424,7 @@ namespace Lobby.Services
         /// the area alternates between them. Continue Watching and Next Up titles are deliberately left out - they
         /// have their own rows, and the hero is for surfacing something new.
         /// </summary>
-        private async Task<List<HomeItem>> BuildFeatured(User user, string[] teams, Task<List<SeerrMedia>> trendingTask, CancellationToken ct)
+        private async Task<List<HomeItem>> BuildFeatured(User user, string[] teams, Task<List<SeerrMedia>> trendingTask, Task<List<SeerrMedia>> seasonalTask, CancellationToken ct)
         {
             var options = new DtoOptions(true) { EnableImages = true, ImageTypeLimit = 1, EnableUserData = true };
             var games = new List<HomeItem>();
@@ -450,6 +461,15 @@ namespace Lobby.Services
                 fromTrending.Add(await MapFeaturedSeerr(m, ct).ConfigureAwait(false));
             }
 
+            // One seasonal title for the hero when a season is active; the row-dedup below drops it from the Seasonal row.
+            HomeItem seasonalPick = null;
+            var seasonal = seasonalTask == null ? null : await seasonalTask.ConfigureAwait(false);
+            foreach (var m in (seasonal ?? new List<SeerrMedia>()).Where(m => !string.IsNullOrWhiteSpace(m.BackdropPath)).Take(1))
+            {
+                seasonalPick = await MapFeaturedSeerr(m, ct).ConfigureAwait(false);
+                seasonalPick.FeatureReason = "seasonal";
+            }
+
             var picks = new List<HomeItem>();
             var keys = new HashSet<string>(StringComparer.Ordinal);
             foreach (var game in games)
@@ -457,6 +477,12 @@ namespace Lobby.Services
                 if (game.Keys.Any(keys.Contains)) continue;
                 foreach (var key in game.Keys) keys.Add(key);
                 picks.Add(game);
+            }
+
+            if (seasonalPick != null && !seasonalPick.Keys.Any(keys.Contains))
+            {
+                foreach (var key in seasonalPick.Keys) keys.Add(key);
+                picks.Add(seasonalPick);
             }
 
             void Take(List<HomeItem> source)
@@ -891,6 +917,19 @@ namespace Lobby.Services
             catch (Exception ex)
             {
                 _logger.LogWarning("Seerr discover '{Kind}' failed: {Message}", kind, ex.Message);
+                return null;
+            }
+        }
+
+        private async Task<List<SeerrMedia>> SafeDiscoverKeywords(string keywordIds, CancellationToken ct)
+        {
+            try
+            {
+                return await _seerr.DiscoverKeywords(keywordIds, ct).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning("Seerr seasonal discover '{Keywords}' failed: {Message}", keywordIds, ex.Message);
                 return null;
             }
         }

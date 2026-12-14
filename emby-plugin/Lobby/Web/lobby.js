@@ -215,14 +215,54 @@ define([], function () {
             $('#cfTmdbKey').placeholder = s.HasTmdbApiKey ? 'Saved. Leave blank to keep it' : 'Optional — for hero logos';
             $('#cfRequestsEnabled').checked = !!s.RequestsEnabled;
             $('#cfGameThumbsUrl').value = s.GameThumbsUrl || '';
-            ['ShowContinueWatching', 'ShowNextUp', 'ShowRecentlyAdded', 'ShowLiveNow', 'ShowSports', 'ShowSeerrTrending',
+            ['ShowSeasonal', 'ShowContinueWatching', 'ShowNextUp', 'ShowRecentlyAdded', 'ShowLiveNow', 'ShowSports', 'ShowSeerrTrending',
                 'ShowSeerrPopularMovies', 'ShowSeerrPopularShows', 'SportsLiveOnly', 'GameThumbsEnabled'].forEach(function (k) {
                 $('#cf' + k).checked = !!s[k];
             });
             ['RowLimit', 'SportsLookaheadHours', 'PlayDelayMs', 'PlayTimeoutSeconds', 'RememberRequesterMinutes', 'GameThumbsStyle'].forEach(function (k) {
                 $('#cf' + k).value = s[k];
             });
+            $('#cfSeasonalMode').value = s.SeasonalMode === 'off' ? 'off' : 'auto';
+            renderSeasons(s.Seasons || [], s.SeasonalForcedId || '');
             renderFallback();
+        }
+
+        function renderSeasons(seasons, forcedId) {
+            $('#cfSeasonsBody').innerHTML = seasons.map(seasonRow).join('');
+            var opts = '<option value="">Auto — follow the date</option>' + seasons.map(function (s) {
+                return '<option value="' + esc(s.Id) + '">' + esc(s.Name || s.Id) + '</option>';
+            }).join('');
+            var sel = $('#cfSeasonalForced');
+            sel.innerHTML = opts;
+            sel.value = forcedId || '';
+        }
+
+        function seasonRow(s) {
+            var n = function (v) { return typeof v === 'number' && v > 0 ? v : ''; };
+            var kw = (s.Keywords || []).join(', ');
+            return '<tr>' +
+                '<td style="padding:.2em .4em;"><input type="text" class="s-name" value="' + esc(s.Name || '') + '" style="width:9em;" /></td>' +
+                '<td style="padding:.2em .4em;white-space:nowrap;"><input type="number" class="s-sm" min="1" max="12" value="' + n(s.StartMonth) + '" style="width:3.4em;" /> / <input type="number" class="s-sd" min="1" max="31" value="' + n(s.StartDay) + '" style="width:3.4em;" /></td>' +
+                '<td style="padding:.2em .4em;white-space:nowrap;"><input type="number" class="s-em" min="1" max="12" value="' + n(s.EndMonth) + '" style="width:3.4em;" /> / <input type="number" class="s-ed" min="1" max="31" value="' + n(s.EndDay) + '" style="width:3.4em;" /></td>' +
+                '<td style="padding:.2em .4em;"><input type="text" class="s-kw" value="' + esc(kw) + '" placeholder="207317, 65" style="width:9em;" /></td>' +
+                '<td style="padding:.2em .4em;text-align:center;"><input type="checkbox" class="s-on"' + (s.Enabled !== false ? ' checked' : '') + ' /></td>' +
+                '<td style="padding:.2em .4em;"><button type="button" class="cf-btn s-del" title="Remove">✕</button></td>' +
+                '</tr>';
+        }
+
+        function collectSeasons() {
+            return [].slice.call($('#cfSeasonsBody').querySelectorAll('tr')).map(function (tr) {
+                var v = function (sel) { var el = tr.querySelector(sel); return el ? el.value : ''; };
+                var num = function (sel) { return parseInt(v(sel), 10) || 0; };
+                var kw = v('.s-kw').split(',').map(function (x) { return parseInt(x.trim(), 10); }).filter(function (x) { return x > 0; });
+                return {
+                    Name: v('.s-name').trim(),
+                    StartMonth: num('.s-sm'), StartDay: num('.s-sd'),
+                    EndMonth: num('.s-em'), EndDay: num('.s-ed'),
+                    Keywords: kw,
+                    Enabled: tr.querySelector('.s-on').checked
+                };
+            }).filter(function (s) { return s.Name || s.Keywords.length; });
         }
 
         function collectSettings() {
@@ -235,9 +275,12 @@ define([], function () {
                 TmdbApiKey: $('#cfTmdbKey').value.trim(),
                 RequestsEnabled: $('#cfRequestsEnabled').checked,
                 FallbackSeerrUserId: parseInt($('#cfFallback').value, 10) || 0,
-                GameThumbsUrl: $('#cfGameThumbsUrl').value.trim()
+                GameThumbsUrl: $('#cfGameThumbsUrl').value.trim(),
+                SeasonalMode: $('#cfSeasonalMode').value === 'off' ? 'off' : 'auto',
+                SeasonalForcedId: $('#cfSeasonalForced').value || '',
+                Seasons: collectSeasons()
             };
-            ['ShowContinueWatching', 'ShowNextUp', 'ShowRecentlyAdded', 'ShowLiveNow', 'ShowSports', 'ShowSeerrTrending',
+            ['ShowSeasonal', 'ShowContinueWatching', 'ShowNextUp', 'ShowRecentlyAdded', 'ShowLiveNow', 'ShowSports', 'ShowSeerrTrending',
                 'ShowSeerrPopularMovies', 'ShowSeerrPopularShows', 'SportsLiveOnly', 'GameThumbsEnabled'].forEach(function (k) {
                 s[k] = $('#cf' + k).checked;
             });
@@ -353,7 +396,15 @@ define([], function () {
             var name = target.getAttribute('data-cf');
             var act = target.getAttribute('data-act');
 
-            if (name === 'refresh') {
+            if (target.classList && target.classList.contains('s-del')) {
+                var delRow = target.closest('tr');
+                if (delRow && delRow.parentNode) { delRow.parentNode.removeChild(delRow); }
+                return;
+            }
+
+            if (name === 'add-season') {
+                $('#cfSeasonsBody').insertAdjacentHTML('beforeend', seasonRow({ Name: '', Keywords: [], Enabled: true }));
+            } else if (name === 'refresh') {
                 load(true);
             } else if (name === 'check-updates') {
                 show(cf('update-message'), '', true);
