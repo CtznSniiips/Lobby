@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.23
+
+- Settings page: fixed the checkbox checkmark not showing next to small-text labels (default rows, the
+  season Enabled boxes). The mark is now an SVG sized to the box rather than an em-based shape that
+  collapsed at small font sizes.
+
 ## 0.9.22
 
 - Settings page: checkboxes are now drawn in the Emby green with a checkmark, instead of the plain

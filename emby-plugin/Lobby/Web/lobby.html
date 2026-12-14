@@ -69,20 +69,19 @@
         #lobbyConfigPage .cf-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .2em 1.2em; }
         #lobbyConfigPage .cf-checks label { display: flex; align-items: center; gap: .5em; padding: .35em 0; cursor: pointer; }
         #lobbyConfigPage .cf-checks input { width: 1.1em; height: 1.1em; }
-        /* Custom checkboxes in the Emby green, drawn so they look the same across themes. */
+        /* Custom checkboxes in the Emby green, drawn so they look the same across themes. The checkmark is an
+           SVG sized to the box (not em), so it still shows next to small-font labels where an em mark collapses. */
         #lobbyConfigPage input[type="checkbox"] {
             -webkit-appearance: none; appearance: none; box-sizing: border-box;
-            flex: 0 0 auto; width: 1.2em; height: 1.2em; margin: 0; padding: 0;
+            flex: 0 0 auto; width: 1.15em; height: 1.15em; min-width: 16px; min-height: 16px; margin: 0; padding: 0;
             border: 2px solid rgba(128,128,128,.6); border-radius: 4px; background: rgba(128,128,128,.12);
-            cursor: pointer; position: relative; vertical-align: middle;
-            transition: background .12s ease, border-color .12s ease;
+            cursor: pointer; vertical-align: middle; transition: background-color .12s ease, border-color .12s ease;
         }
         #lobbyConfigPage input[type="checkbox"]:hover { border-color: rgba(128,128,128,.95); }
-        #lobbyConfigPage input[type="checkbox"]:checked { background: #52b54b; border-color: #52b54b; }
-        #lobbyConfigPage input[type="checkbox"]:checked::after {
-            content: ""; position: absolute; left: 50%; top: 47%;
-            width: .3em; height: .55em; border: solid #fff; border-width: 0 .14em .14em 0;
-            transform: translate(-50%, -55%) rotate(45deg);
+        #lobbyConfigPage input[type="checkbox"]:checked {
+            border-color: #52b54b; background-color: #52b54b;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round' d='M5 12.5l5 5 9-10'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: center; background-size: 78%;
         }
         #lobbyConfigPage input[type="checkbox"]:focus-visible { outline: 2px solid rgba(82,181,75,.55); outline-offset: 2px; }
         #lobbyConfigPage #cfSeasonalCard { position: relative; }
