@@ -11,12 +11,12 @@ namespace Lobby.Services
     /// </summary>
     public static class Seasons
     {
-        /// <summary>Seeded on first run; editable and removable afterwards. Halloween's keyword is a starter to verify.</summary>
+        /// <summary>Seeded on first run; editable and removable afterwards.</summary>
         public static SeasonDefinition[] BuiltInDefaults()
         {
             return new[]
             {
-                new SeasonDefinition { Id = "halloween", Name = "Halloween Movies", StartMonth = 10, StartDay = 1, EndMonth = 10, EndDay = 31, Keywords = new[] { 10292 }, Enabled = true },
+                new SeasonDefinition { Id = "halloween", Name = "Halloween Movies", StartMonth = 10, StartDay = 1, EndMonth = 10, EndDay = 31, Keywords = new[] { 3335 }, Enabled = true },
                 new SeasonDefinition { Id = "christmas", Name = "Christmas Movies", StartMonth = 12, StartDay = 1, EndMonth = 12, EndDay = 31, Keywords = new[] { 207317 }, Enabled = true },
             };
         }
