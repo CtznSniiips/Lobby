@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/CtznSniiips/Lobby/main/jellyfin-plugin/Lobby/thumb.png",
     "versions": [
       {
+        "version": "0.1.11.0",
+        "changelog": "- Seasonal editor: the Name and Start/End month-day inputs now use the plugin's own input styling\n  (translucent fill, border, inherited text colour) instead of the browser default white boxes, matching\n  the rest of the settings page.\n",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/CtznSniiips/Lobby/releases/download/jellyfin-plugin-v0.1.11/lobby_0.1.11.0.zip",
+        "checksum": "cf1cf9502ec2d58e08febf1569b9a1e7",
+        "timestamp": "2026-12-14T21:27:22Z"
+      },
+      {
         "version": "0.1.10.0",
         "changelog": "- Seasonal editor: keywords are now chips. Each keyword shows its friendly TMDB name (resolved through\n  Seerr) with an \u00d7 to remove it, and the type-ahead adds a picked keyword as a chip rather than a raw ID.\n  Existing seasons' IDs are labelled with their names on load.\n",
         "targetAbi": "12.4.0.0",
