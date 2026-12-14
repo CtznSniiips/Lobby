@@ -120,7 +120,8 @@ define([], function () {
         var state = null;
         var seerrUsers = [];
         var links = [];
-        var lastKwInput = null;
+        var activeKwInput = null;
+        var kwTimer = null;
 
         function $(sel) { return view.querySelector(sel); }
         function cf(name) { return view.querySelector('[data-cf="' + name + '"]'); }
@@ -266,31 +267,67 @@ define([], function () {
             }).filter(function (s) { return s.Name || s.Keywords.length; });
         }
 
-        function kwSearch() {
-            var q = $('#cfKwSearch').value.trim();
-            var box = $('#cfKwResults');
-            if (!q) { box.innerHTML = ''; return; }
-            box.textContent = 'Searching…';
-            api('GET', 'Lobby/Admin/Seerr/Keywords?Query=' + encodeURIComponent(q)).then(function (r) {
-                if (!r.Ok || !r.Keywords || r.Keywords.length === 0) {
-                    box.textContent = r.Message || 'No keywords matched.';
-                    return;
-                }
-                box.innerHTML = r.Keywords.map(function (k) {
-                    return '<button type="button" class="cf-btn kw-pick" data-kw="' + k.Id + '" style="margin:.15em .3em .15em 0;">' +
-                        esc(k.Name) + ' <span style="opacity:.6;">#' + k.Id + '</span></button>';
-                }).join('');
-            }, function (err) { box.textContent = err.message; });
+        // The token being typed is the text after the last comma; searched by name only when it has a letter.
+        function kwToken(raw) {
+            var at = raw.lastIndexOf(',');
+            return { head: at === -1 ? '' : raw.substring(0, at + 1), token: (at === -1 ? raw : raw.substring(at + 1)).trim() };
         }
 
-        function addKeyword(id) {
-            var input = (lastKwInput && view.contains(lastKwInput)) ? lastKwInput : $('#cfSeasonsBody').querySelector('.s-kw');
-            if (!input) { return; }
-            var ids = input.value.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x.length; });
+        function hideKwDrop() {
+            var drop = $('#cfKwDrop');
+            drop.style.display = 'none';
+            drop.innerHTML = '';
+        }
+
+        function positionKwDrop(input) {
+            var card = $('#cfSeasonalCard');
+            var cr = card.getBoundingClientRect();
+            var ir = input.getBoundingClientRect();
+            var drop = $('#cfKwDrop');
+            drop.style.left = (ir.left - cr.left) + 'px';
+            drop.style.top = (ir.bottom - cr.top + 2) + 'px';
+            drop.style.minWidth = Math.max(ir.width, 200) + 'px';
+        }
+
+        function showKwNote(input, text) {
+            var drop = $('#cfKwDrop');
+            drop.innerHTML = '<div class="cf-kw-note"></div>';
+            drop.firstChild.textContent = text;
+            positionKwDrop(input);
+            drop.style.display = 'block';
+        }
+
+        function onKwInput(input) {
+            activeKwInput = input;
+            var token = kwToken(input.value).token;
+            if (kwTimer) { clearTimeout(kwTimer); kwTimer = null; }
+            if (token.length < 2 || !/[a-z]/i.test(token)) { hideKwDrop(); return; }
+            kwTimer = setTimeout(function () {
+                // Ignore a stale response if focus moved to another keyword box meanwhile.
+                if (activeKwInput !== input) { return; }
+                api('GET', 'Lobby/Admin/Seerr/Keywords?Query=' + encodeURIComponent(token)).then(function (r) {
+                    if (activeKwInput !== input || kwToken(input.value).token !== token) { return; }
+                    if (!r.Ok || !r.Keywords || r.Keywords.length === 0) { showKwNote(input, r.Message || 'No keywords matched.'); return; }
+                    var drop = $('#cfKwDrop');
+                    drop.innerHTML = r.Keywords.map(function (k) {
+                        return '<button type="button" class="cf-kw-item" data-kw="' + k.Id + '">' +
+                            esc(k.Name) + '<span class="cf-kw-id">#' + k.Id + '</span></button>';
+                    }).join('');
+                    positionKwDrop(input);
+                    drop.style.display = 'block';
+                }, function (err) { showKwNote(input, err.message); });
+            }, 250);
+        }
+
+        // Replace the name being typed with the chosen ID, leaving a trailing comma to type the next.
+        function pickKeyword(id) {
+            var input = activeKwInput;
+            if (!input) { hideKwDrop(); return; }
+            var ids = kwToken(input.value).head.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x.length; });
             if (ids.indexOf(String(id)) === -1) { ids.push(String(id)); }
-            input.value = ids.join(', ');
+            input.value = ids.join(', ') + ', ';
+            hideKwDrop();
             input.focus();
-            lastKwInput = input;
         }
 
         function collectSettings() {
@@ -419,16 +456,30 @@ define([], function () {
 
         // ---- events ----
 
-        view.addEventListener('focusin', function (e) {
+        view.addEventListener('input', function (e) {
             if (e.target && e.target.classList && e.target.classList.contains('s-kw')) {
-                lastKwInput = e.target;
+                onKwInput(e.target);
+            }
+        });
+
+        // mousedown fires before the input's blur, so the pick isn't lost to the dropdown hiding.
+        $('#cfKwDrop').addEventListener('mousedown', function (e) {
+            var item = e.target.closest ? e.target.closest('.cf-kw-item') : null;
+            if (item) {
+                e.preventDefault();
+                pickKeyword(parseInt(item.getAttribute('data-kw'), 10));
+            }
+        });
+
+        view.addEventListener('focusout', function (e) {
+            if (e.target && e.target.classList && e.target.classList.contains('s-kw')) {
+                setTimeout(hideKwDrop, 150);
             }
         });
 
         view.addEventListener('keydown', function (e) {
-            if (e.target && e.target.id === 'cfKwSearch' && (e.key === 'Enter' || e.keyCode === 13)) {
-                e.preventDefault();
-                kwSearch();
+            if (e.target && e.target.classList && e.target.classList.contains('s-kw') && (e.key === 'Escape' || e.keyCode === 27)) {
+                hideKwDrop();
             }
         });
 
@@ -437,21 +488,13 @@ define([], function () {
             var name = target.getAttribute('data-cf');
             var act = target.getAttribute('data-act');
 
-            var pick = target.closest ? target.closest('.kw-pick') : null;
-            if (pick) {
-                addKeyword(parseInt(pick.getAttribute('data-kw'), 10));
-                return;
-            }
-
             if (target.classList && target.classList.contains('s-del')) {
                 var delRow = target.closest('tr');
                 if (delRow && delRow.parentNode) { delRow.parentNode.removeChild(delRow); }
                 return;
             }
 
-            if (name === 'kw-search') {
-                kwSearch();
-            } else if (name === 'add-season') {
+            if (name === 'add-season') {
                 $('#cfSeasonsBody').insertAdjacentHTML('beforeend', seasonRow({ Name: '', Keywords: [], Enabled: true }));
             } else if (name === 'refresh') {
                 load(true);
