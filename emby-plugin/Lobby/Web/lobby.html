@@ -75,6 +75,9 @@
         #lobbyConfigPage .cf-kw-item:hover, #lobbyConfigPage .cf-kw-item.active { background: rgba(82,181,75,.18); }
         #lobbyConfigPage .cf-kw-item .cf-kw-id { opacity: .55; margin-left: .4em; }
         #lobbyConfigPage .cf-kw-note { padding: .4em .7em; color: #111; opacity: .7; font-size: .9em; }
+        #lobbyConfigPage .s-kw-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: .25em; min-width: 12em; max-width: 24em; padding: .25em .35em; border: 1px solid rgba(128,128,128,.4); border-radius: 4px; background: rgba(128,128,128,.12); cursor: text; }
+        #lobbyConfigPage .s-kw-wrap .cf-chip { margin: 0; }
+        #lobbyConfigPage .s-kw-in { flex: 1 1 6em; min-width: 5em; border: 0; background: none; color: inherit; font: inherit; outline: none; padding: .2em; }
     </style>
 
     <div data-role="content">
@@ -263,9 +266,9 @@
                     The <strong>Seasonal</strong> row shows movies for a set of TMDB keywords during a date window — e.g.
                     Christmas or Halloween. <em>Auto</em> shows whichever enabled season's window contains today; <em>Force</em>
                     turns one on regardless of date (handy for testing). While a season is active, one of its titles also
-                    features in the hero. In the <strong>Keyword IDs</strong> box, type a name (e.g. <code>christmas</code>)
-                    to search TMDB through Seerr and click a match to add its ID, or paste IDs directly. Keep the
-                    "Seasonal (Seerr)" switch above on for the row to show.
+                    features in the hero. In the <strong>Keywords</strong> box, type a name (e.g. <code>christmas</code>)
+                    to search TMDB through Seerr and click a match to add it; remove a keyword with its <code>×</code>.
+                    Keep the "Seasonal (Seerr)" switch above on for the row to show.
                 </p>
                 <div class="cf-card" id="cfSeasonalCard">
                     <div class="cf-grid">
@@ -286,7 +289,7 @@
                     <table id="cfSeasonsTable" style="width:100%;border-collapse:collapse;">
                         <thead><tr style="text-align:left;font-size:.85em;opacity:.75;">
                             <th style="padding:.2em .4em;">Name</th><th style="padding:.2em .4em;">Start (M/D)</th>
-                            <th style="padding:.2em .4em;">End (M/D)</th><th style="padding:.2em .4em;">Keyword IDs</th>
+                            <th style="padding:.2em .4em;">End (M/D)</th><th style="padding:.2em .4em;">Keywords</th>
                             <th style="padding:.2em .4em;">On</th><th></th>
                         </tr></thead>
                         <tbody id="cfSeasonsBody"></tbody>

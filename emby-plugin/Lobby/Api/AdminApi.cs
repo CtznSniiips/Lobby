@@ -60,6 +60,14 @@ namespace Lobby.Api
         public string Query { get; set; }
     }
 
+    [Route("/Lobby/Admin/Seerr/Keywords/Resolve", "GET", Summary = "Resolves keyword IDs to TMDB names, for the Seasonal editor's chips.")]
+    [Authenticated(Roles = "Admin")]
+    public class ResolveSeerrKeywords : IReturn<KeywordSearchResult>
+    {
+        /// <summary>Comma-separated keyword IDs.</summary>
+        public string Ids { get; set; }
+    }
+
     [Route("/Lobby/Admin/Links/Sync", "POST", Summary = "Rebuilds automatic links from Seerr and suggests matches. Manual links are kept.")]
     [Authenticated(Roles = "Admin")]
     public class SyncLinks : IReturn<SyncReport>
@@ -545,6 +553,32 @@ namespace Lobby.Api
                 {
                     result.Message = "No keywords matched. Try a different word.";
                 }
+            }
+            catch (SeerrException ex)
+            {
+                result.Message = ex.Message;
+            }
+
+            return result;
+        }
+
+        public async Task<object> Get(ResolveSeerrKeywords request)
+        {
+            var result = new KeywordSearchResult();
+            var wanted = (request.Ids ?? string.Empty).Split(',')
+                .Select(x => { int n; int.TryParse(x.Trim(), out n); return n; })
+                .Where(n => n > 0).Distinct().ToList();
+            if (wanted.Count == 0 || !Runtime.Seerr.IsConfigured)
+            {
+                result.Ok = Runtime.Seerr.IsConfigured;
+                return result;
+            }
+
+            try
+            {
+                var keywords = await Runtime.Seerr.ResolveKeywords(wanted, CancellationToken.None).ConfigureAwait(false);
+                result.Ok = true;
+                result.Keywords = keywords.Select(k => new KeywordView { Id = k.Id, Name = k.Name }).ToList();
             }
             catch (SeerrException ex)
             {

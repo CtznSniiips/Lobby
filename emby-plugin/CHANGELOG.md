@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.20
+
+- Seasonal editor: keywords are now chips. Each keyword shows its friendly TMDB name (resolved through
+  Seerr) with an × to remove it, and the type-ahead adds a picked keyword as a chip rather than a raw ID.
+  Existing seasons' IDs are labelled with their names on load.
+
 ## 0.9.19
 
 - Seasonal editor: keyword search is now inline. Type a name in a **Keyword IDs** box and matching TMDB

@@ -237,9 +237,16 @@ Seerr users for linking. Query: `Refresh` (bool, bypass cache). Response `SeerrU
 ### `GET /Lobby/Admin/Seerr/Keywords`
 
 Searches TMDB keywords by name through Seerr (no separate TMDB key needed) — powers the Seasonal
-editor's keyword type-ahead (type a name in a Keyword IDs box to get matches). Query: `Query` (the name to search). Uses the saved Seerr
+editor's keyword type-ahead (type a name in a Keywords box to get matches). Query: `Query` (the name to search). Uses the saved Seerr
 connection. Response `KeywordSearchResult`: `Ok`, `Message` (set when not configured, nothing matched,
 or on error), and `Keywords[]` of `{ Id, Name }` (up to 25 matches).
+
+### `GET /Lobby/Admin/Seerr/Keywords/Resolve`
+
+Resolves keyword IDs to their TMDB names — labels the Seasonal editor's keyword chips. Query: `Ids`
+(comma-separated keyword IDs). Uses the saved Seerr connection; names are cached per process. Response
+`KeywordSearchResult`: `Ok`, `Message`, and `Keywords[]` of `{ Id, Name }` (IDs that can't be resolved
+are omitted).
 
 ### `POST /Lobby/Admin/Links/Sync`
 

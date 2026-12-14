@@ -122,6 +122,7 @@ define([], function () {
         var links = [];
         var activeKwInput = null;
         var kwTimer = null;
+        var kwNames = {};
 
         function $(sel) { return view.querySelector(sel); }
         function cf(name) { return view.querySelector('[data-cf="' + name + '"]'); }
@@ -237,16 +238,25 @@ define([], function () {
             var sel = $('#cfSeasonalForced');
             sel.innerHTML = opts;
             sel.value = forcedId || '';
+            resolveKwNames();
+        }
+
+        function chipHtml(id) {
+            var label = kwNames[id] || ('#' + id);
+            return '<span class="cf-chip s-kw-chip" data-id="' + id + '">' +
+                '<span class="s-kw-label">' + esc(label) + '</span>' +
+                '<button type="button" class="s-kw-x" title="Remove" aria-label="Remove">×</button></span>';
         }
 
         function seasonRow(s) {
             var n = function (v) { return typeof v === 'number' && v > 0 ? v : ''; };
-            var kw = (s.Keywords || []).join(', ');
+            var chips = (s.Keywords || []).filter(function (k) { return k > 0; }).map(chipHtml).join('');
             return '<tr>' +
                 '<td style="padding:.2em .4em;"><input type="text" class="s-name" value="' + esc(s.Name || '') + '" style="width:9em;" /></td>' +
                 '<td style="padding:.2em .4em;white-space:nowrap;"><input type="number" class="s-sm" min="1" max="12" value="' + n(s.StartMonth) + '" style="width:3.4em;" /> / <input type="number" class="s-sd" min="1" max="31" value="' + n(s.StartDay) + '" style="width:3.4em;" /></td>' +
                 '<td style="padding:.2em .4em;white-space:nowrap;"><input type="number" class="s-em" min="1" max="12" value="' + n(s.EndMonth) + '" style="width:3.4em;" /> / <input type="number" class="s-ed" min="1" max="31" value="' + n(s.EndDay) + '" style="width:3.4em;" /></td>' +
-                '<td style="padding:.2em .4em;"><input type="text" class="s-kw" value="' + esc(kw) + '" placeholder="207317, 65" style="width:9em;" /></td>' +
+                '<td style="padding:.2em .4em;"><div class="s-kw-wrap">' + chips +
+                    '<input type="text" class="s-kw-in" placeholder="type a name…" autocomplete="off" /></div></td>' +
                 '<td style="padding:.2em .4em;text-align:center;"><input type="checkbox" class="s-on"' + (s.Enabled !== false ? ' checked' : '') + ' /></td>' +
                 '<td style="padding:.2em .4em;"><button type="button" class="cf-btn s-del" title="Remove">✕</button></td>' +
                 '</tr>';
@@ -256,7 +266,9 @@ define([], function () {
             return [].slice.call($('#cfSeasonsBody').querySelectorAll('tr')).map(function (tr) {
                 var v = function (sel) { var el = tr.querySelector(sel); return el ? el.value : ''; };
                 var num = function (sel) { return parseInt(v(sel), 10) || 0; };
-                var kw = v('.s-kw').split(',').map(function (x) { return parseInt(x.trim(), 10); }).filter(function (x) { return x > 0; });
+                var kw = [].slice.call(tr.querySelectorAll('.s-kw-chip')).map(function (c) {
+                    return parseInt(c.getAttribute('data-id'), 10);
+                }).filter(function (x) { return x > 0; });
                 return {
                     Name: v('.s-name').trim(),
                     StartMonth: num('.s-sm'), StartDay: num('.s-sd'),
@@ -267,10 +279,29 @@ define([], function () {
             }).filter(function (s) { return s.Name || s.Keywords.length; });
         }
 
-        // The token being typed is the text after the last comma; searched by name only when it has a letter.
-        function kwToken(raw) {
-            var at = raw.lastIndexOf(',');
-            return { head: at === -1 ? '' : raw.substring(0, at + 1), token: (at === -1 ? raw : raw.substring(at + 1)).trim() };
+        // ---- keyword chips: friendly names + type-ahead to add ----
+
+        function relabelChips() {
+            [].slice.call($('#cfSeasonsBody').querySelectorAll('.s-kw-chip')).forEach(function (chip) {
+                var id = chip.getAttribute('data-id');
+                var label = chip.querySelector('.s-kw-label');
+                if (label) { label.textContent = kwNames[id] || ('#' + id); }
+            });
+        }
+
+        // Look up friendly names for any chip IDs we don't already know, then relabel.
+        function resolveKwNames() {
+            var missing = [];
+            [].slice.call($('#cfSeasonsBody').querySelectorAll('.s-kw-chip')).forEach(function (chip) {
+                var id = chip.getAttribute('data-id');
+                if (id && !kwNames[id] && missing.indexOf(id) === -1) { missing.push(id); }
+            });
+            if (missing.length === 0) { return; }
+            api('GET', 'Lobby/Admin/Seerr/Keywords/Resolve?Ids=' + encodeURIComponent(missing.join(','))).then(function (r) {
+                if (!r || !r.Keywords) { return; }
+                r.Keywords.forEach(function (k) { kwNames[k.Id] = k.Name; });
+                relabelChips();
+            }, function () { /* leave unresolved chips showing #id */ });
         }
 
         function hideKwDrop() {
@@ -299,18 +330,18 @@ define([], function () {
 
         function onKwInput(input) {
             activeKwInput = input;
-            var token = kwToken(input.value).token;
+            var token = input.value.trim();
             if (kwTimer) { clearTimeout(kwTimer); kwTimer = null; }
-            if (token.length < 2 || !/[a-z]/i.test(token)) { hideKwDrop(); return; }
+            if (token.length < 2) { hideKwDrop(); return; }
             kwTimer = setTimeout(function () {
-                // Ignore a stale response if focus moved to another keyword box meanwhile.
+                // Ignore a stale response if focus moved or the text changed meanwhile.
                 if (activeKwInput !== input) { return; }
                 api('GET', 'Lobby/Admin/Seerr/Keywords?Query=' + encodeURIComponent(token)).then(function (r) {
-                    if (activeKwInput !== input || kwToken(input.value).token !== token) { return; }
+                    if (activeKwInput !== input || input.value.trim() !== token) { return; }
                     if (!r.Ok || !r.Keywords || r.Keywords.length === 0) { showKwNote(input, r.Message || 'No keywords matched.'); return; }
                     var drop = $('#cfKwDrop');
                     drop.innerHTML = r.Keywords.map(function (k) {
-                        return '<button type="button" class="cf-kw-item" data-kw="' + k.Id + '">' +
+                        return '<button type="button" class="cf-kw-item" data-kw="' + k.Id + '" data-name="' + esc(k.Name) + '">' +
                             esc(k.Name) + '<span class="cf-kw-id">#' + k.Id + '</span></button>';
                     }).join('');
                     positionKwDrop(input);
@@ -319,13 +350,22 @@ define([], function () {
             }, 250);
         }
 
-        // Replace the name being typed with the chosen ID, leaving a trailing comma to type the next.
-        function pickKeyword(id) {
+        function addChip(wrap, id, name) {
+            if (!wrap) { return; }
+            if (name) { kwNames[id] = name; }
+            if (wrap.querySelector('.s-kw-chip[data-id="' + id + '"]')) { return; }
+            var input = wrap.querySelector('.s-kw-in');
+            var tmp = document.createElement('div');
+            tmp.innerHTML = chipHtml(id);
+            wrap.insertBefore(tmp.firstChild, input);
+        }
+
+        // Add the chosen keyword as a chip in the field being edited; the input clears for the next one.
+        function pickKeyword(id, name) {
             var input = activeKwInput;
             if (!input) { hideKwDrop(); return; }
-            var ids = kwToken(input.value).head.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x.length; });
-            if (ids.indexOf(String(id)) === -1) { ids.push(String(id)); }
-            input.value = ids.join(', ') + ', ';
+            addChip(input.parentNode, id, name);
+            input.value = '';
             hideKwDrop();
             input.focus();
         }
@@ -457,7 +497,7 @@ define([], function () {
         // ---- events ----
 
         view.addEventListener('input', function (e) {
-            if (e.target && e.target.classList && e.target.classList.contains('s-kw')) {
+            if (e.target && e.target.classList && e.target.classList.contains('s-kw-in')) {
                 onKwInput(e.target);
             }
         });
@@ -467,19 +507,24 @@ define([], function () {
             var item = e.target.closest ? e.target.closest('.cf-kw-item') : null;
             if (item) {
                 e.preventDefault();
-                pickKeyword(parseInt(item.getAttribute('data-kw'), 10));
+                pickKeyword(parseInt(item.getAttribute('data-kw'), 10), item.getAttribute('data-name'));
             }
         });
 
         view.addEventListener('focusout', function (e) {
-            if (e.target && e.target.classList && e.target.classList.contains('s-kw')) {
+            if (e.target && e.target.classList && e.target.classList.contains('s-kw-in')) {
                 setTimeout(hideKwDrop, 150);
             }
         });
 
         view.addEventListener('keydown', function (e) {
-            if (e.target && e.target.classList && e.target.classList.contains('s-kw') && (e.key === 'Escape' || e.keyCode === 27)) {
+            if (!(e.target && e.target.classList && e.target.classList.contains('s-kw-in'))) { return; }
+            if (e.key === 'Escape' || e.keyCode === 27) {
                 hideKwDrop();
+            } else if ((e.key === 'Backspace' || e.keyCode === 8) && e.target.value === '') {
+                // Backspace in an empty field removes the last chip, like a real multi-select.
+                var chips = e.target.parentNode.querySelectorAll('.s-kw-chip');
+                if (chips.length) { chips[chips.length - 1].parentNode.removeChild(chips[chips.length - 1]); }
             }
         });
 
@@ -487,6 +532,18 @@ define([], function () {
             var target = e.target;
             var name = target.getAttribute('data-cf');
             var act = target.getAttribute('data-act');
+
+            if (target.classList && target.classList.contains('s-kw-x')) {
+                var chip = target.closest('.s-kw-chip');
+                if (chip && chip.parentNode) { chip.parentNode.removeChild(chip); }
+                return;
+            }
+
+            if (target.classList && target.classList.contains('s-kw-wrap')) {
+                var inp = target.querySelector('.s-kw-in');
+                if (inp) { inp.focus(); }
+                return;
+            }
 
             if (target.classList && target.classList.contains('s-del')) {
                 var delRow = target.closest('tr');
