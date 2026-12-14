@@ -203,6 +203,9 @@ namespace Lobby.Services
         private readonly ConcurrentDictionary<string, Tuple<DateTime, string>> _logoCache =
             new ConcurrentDictionary<string, Tuple<DateTime, string>>();
 
+        // TMDB keyword names (id -> name) for the Seasonal editor's chips. Names rarely change; cached for the process.
+        private readonly ConcurrentDictionary<int, string> _keywordNameCache = new ConcurrentDictionary<int, string>();
+
         // Bot-account session (cookie) used to submit requests in approval mode. Shared across instances;
         // re-logged in when it expires, when the credentials/URL change, or after a 401/403.
         private static readonly SemaphoreSlim BotLoginLock = new SemaphoreSlim(1, 1);
@@ -317,9 +320,52 @@ namespace Lobby.Services
             }
 
             var page = await Send<SeerrKeywordPage>(HttpMethod.Get, "/api/v1/search/keyword?query=" + Uri.EscapeDataString(query) + "&page=1", null, ct).ConfigureAwait(false);
-            return (page?.Results ?? new List<SeerrKeyword>())
+            var results = (page?.Results ?? new List<SeerrKeyword>())
                 .Where(k => k.Id > 0 && !string.IsNullOrWhiteSpace(k.Name))
                 .ToList();
+            foreach (var k in results)
+            {
+                _keywordNameCache[k.Id] = k.Name;
+            }
+
+            return results;
+        }
+
+        /// <summary>Resolves keyword IDs to their TMDB names (for the Seasonal editor's chips). Unknown IDs are skipped.</summary>
+        public async Task<List<SeerrKeyword>> ResolveKeywords(IEnumerable<int> ids, CancellationToken ct)
+        {
+            var wanted = (ids ?? Enumerable.Empty<int>()).Where(id => id > 0).Distinct().ToList();
+            var tasks = wanted.Select(id => GetKeyword(id, ct)).ToList();
+            var resolved = await Task.WhenAll(tasks).ConfigureAwait(false);
+            return resolved.Where(k => k != null).ToList();
+        }
+
+        private async Task<SeerrKeyword> GetKeyword(int id, CancellationToken ct)
+        {
+            if (_keywordNameCache.TryGetValue(id, out var name))
+            {
+                return new SeerrKeyword { Id = id, Name = name };
+            }
+
+            try
+            {
+                var k = await Send<SeerrKeyword>(HttpMethod.Get, "/api/v1/keyword/" + id, null, ct).ConfigureAwait(false);
+                if (k != null && !string.IsNullOrWhiteSpace(k.Name))
+                {
+                    _keywordNameCache[id] = k.Name;
+                    return new SeerrKeyword { Id = id, Name = k.Name };
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                // An unknown or removed keyword id just has no name to show; never fail the whole resolve.
+            }
+
+            return null;
         }
 
         public async Task<List<SeerrMedia>> Search(string query, CancellationToken ct)

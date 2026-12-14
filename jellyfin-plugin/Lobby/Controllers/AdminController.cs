@@ -476,6 +476,33 @@ namespace Lobby.Controllers
             return LobbyJson.Of(result);
         }
 
+        [HttpGet("Seerr/Keywords/Resolve")]
+        public async Task<IActionResult> ResolveSeerrKeywords([FromQuery] string ids)
+        {
+            var result = new KeywordSearchResult();
+            var wanted = (ids ?? string.Empty).Split(',')
+                .Select(x => { int.TryParse(x.Trim(), out var n); return n; })
+                .Where(n => n > 0).Distinct().ToList();
+            if (wanted.Count == 0 || !Runtime.Seerr.IsConfigured)
+            {
+                result.Ok = Runtime.Seerr.IsConfigured;
+                return LobbyJson.Of(result);
+            }
+
+            try
+            {
+                var keywords = await Runtime.Seerr.ResolveKeywords(wanted, CancellationToken.None).ConfigureAwait(false);
+                result.Ok = true;
+                result.Keywords = keywords.Select(k => new KeywordView { Id = k.Id, Name = k.Name }).ToList();
+            }
+            catch (SeerrException ex)
+            {
+                result.Message = ex.Message;
+            }
+
+            return LobbyJson.Of(result);
+        }
+
         [HttpPost("Links/Sync")]
         public async Task<IActionResult> SyncLinks()
         {
