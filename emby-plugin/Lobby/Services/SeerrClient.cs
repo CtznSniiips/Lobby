@@ -127,6 +127,17 @@ namespace Lobby.Services
         public List<SeerrMedia> Results { get; set; }
     }
 
+    public class SeerrKeyword
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+    }
+
+    public class SeerrKeywordPage
+    {
+        public List<SeerrKeyword> Results { get; set; }
+    }
+
     public class SeerrRequestResult
     {
         public int Id { get; set; }
@@ -266,6 +277,48 @@ namespace Lobby.Services
 
             _discoverCache[kind] = Tuple.Create(DateTime.UtcNow, results);
             return results;
+        }
+
+        /// <summary>Discovers movies matching any of the given TMDB keyword IDs (comma-separated), for the Seasonal row.</summary>
+        public async Task<List<SeerrMedia>> DiscoverKeywords(string keywordIds, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(keywordIds))
+            {
+                return new List<SeerrMedia>();
+            }
+
+            var cacheKey = "kw:" + keywordIds;
+            if (_discoverCache.TryGetValue(cacheKey, out var cached) && DateTime.UtcNow - cached.Item1 < DiscoverCacheLifetime)
+            {
+                return cached.Item2;
+            }
+
+            var page = await Send<SeerrDiscoverPage>(HttpMethod.Get, "/api/v1/discover/movies?keywords=" + Uri.EscapeDataString(keywordIds) + "&page=1", null, ct).ConfigureAwait(false);
+            var results = (page?.Results ?? new List<SeerrMedia>())
+                .Where(m => m.MediaType == "movie" || m.MediaType == null)
+                .ToList();
+
+            foreach (var m in results.Where(m => m.MediaType == null))
+            {
+                m.MediaType = "movie";
+            }
+
+            _discoverCache[cacheKey] = Tuple.Create(DateTime.UtcNow, results);
+            return results;
+        }
+
+        /// <summary>Searches TMDB keywords by name through Seerr (no separate TMDB key needed), for the Seasonal editor.</summary>
+        public async Task<List<SeerrKeyword>> SearchKeywords(string query, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                return new List<SeerrKeyword>();
+            }
+
+            var page = await Send<SeerrKeywordPage>(HttpMethod.Get, "/api/v1/search/keyword?query=" + Uri.EscapeDataString(query) + "&page=1", null, ct).ConfigureAwait(false);
+            return (page?.Results ?? new List<SeerrKeyword>())
+                .Where(k => k.Id > 0 && !string.IsNullOrWhiteSpace(k.Name))
+                .ToList();
         }
 
         public async Task<List<SeerrMedia>> Search(string query, CancellationToken ct)

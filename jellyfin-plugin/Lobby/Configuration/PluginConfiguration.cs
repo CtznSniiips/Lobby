@@ -70,6 +70,19 @@ namespace Lobby.Configuration
         public bool ShowSeerrTrending { get; set; } = true;
         public bool ShowSeerrPopularMovies { get; set; } = true;
         public bool ShowSeerrPopularShows { get; set; } = true;
+        public bool ShowSeasonal { get; set; } = true;
+
+        /// <summary>"auto" shows the season whose date window contains today; "off" hides the row.</summary>
+        public string SeasonalMode { get; set; } = "auto";
+
+        /// <summary>When set to a season id, that season is forced on regardless of date (manual override / testing).</summary>
+        public string SeasonalForcedId { get; set; } = string.Empty;
+
+        /// <summary>False until the built-in seasons have been seeded once; after that the stored list is authoritative.</summary>
+        public bool SeasonsInitialized { get; set; }
+
+        /// <summary>Admin-editable seasonal movie definitions (date window + TMDB keyword IDs).</summary>
+        public SeasonDefinition[] Seasons { get; set; } = new SeasonDefinition[0];
 
         /// <summary>When true (default), the featured area and "Your teams" row show only sports the guide flags as Live.</summary>
         public bool SportsLiveOnly { get; set; } = true;

@@ -1,3 +1,15 @@
+## 0.1.8
+
+- Added a **Seasonal** home row driven by TMDB keywords through Seerr (no TMDB key of your own needed).
+  It shows seasonal movies (Christmas, Halloween) and feeds one title to the hero with no duplicate in the
+  row. Seasons are configurable under Settings → TV defaults → **Seasonal movies**: add, edit or remove
+  seasons, each with its own name, date range and TMDB keyword IDs. Christmas (Dec 1–31) and Halloween
+  (Oct 1–31) ship as editable/removable defaults. Timing is **Auto** (follows the date) by default, with a
+  manual override to force a specific season for testing or to run one off-season. Movies only for now.
+  Toggle the row's global default under **Default rows → Seasonal (Seerr)**; per-TV visibility and order
+  work like any other row. A **Find keyword IDs** box in the editor searches TMDB by name through Seerr
+  and adds the ID you pick to the keyword box you were editing, so you don't have to look IDs up by hand.
+
 ## 0.1.7
 
 - Settings → Seerr: the "Require approval" checkbox was pushed to the far right of the card (the checkbox

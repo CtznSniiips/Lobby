@@ -53,6 +53,13 @@ namespace Lobby.Api
         public bool Refresh { get; set; }
     }
 
+    [Route("/Lobby/Admin/Seerr/Keywords", "GET", Summary = "Searches TMDB keywords by name through Seerr, for the Seasonal editor.")]
+    [Authenticated(Roles = "Admin")]
+    public class SearchSeerrKeywords : IReturn<KeywordSearchResult>
+    {
+        public string Query { get; set; }
+    }
+
     [Route("/Lobby/Admin/Links/Sync", "POST", Summary = "Rebuilds automatic links from Seerr and suggests matches. Manual links are kept.")]
     [Authenticated(Roles = "Admin")]
     public class SyncLinks : IReturn<SyncReport>
@@ -168,6 +175,16 @@ namespace Lobby.Api
         public bool ShowSeerrTrending { get; set; }
         public bool ShowSeerrPopularMovies { get; set; }
         public bool ShowSeerrPopularShows { get; set; }
+        public bool ShowSeasonal { get; set; }
+
+        /// <summary>"auto" or "off".</summary>
+        public string SeasonalMode { get; set; }
+
+        /// <summary>Season id to force on regardless of date, or empty to follow the date.</summary>
+        public string SeasonalForcedId { get; set; }
+
+        /// <summary>The admin-editable seasonal definitions.</summary>
+        public SeasonDefinition[] Seasons { get; set; }
         public bool SportsLiveOnly { get; set; }
         public bool GameThumbsEnabled { get; set; }
         public string GameThumbsUrl { get; set; }
@@ -266,6 +283,19 @@ namespace Lobby.Api
     {
         public List<SeerrUserView> Users { get; set; } = new List<SeerrUserView>();
         public string Error { get; set; }
+    }
+
+    public class KeywordView
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+    }
+
+    public class KeywordSearchResult
+    {
+        public bool Ok { get; set; }
+        public string Message { get; set; }
+        public List<KeywordView> Keywords { get; set; } = new List<KeywordView>();
     }
 
     public class OkResult
@@ -416,6 +446,11 @@ namespace Lobby.Api
                 c.ShowSeerrTrending = request.ShowSeerrTrending;
                 c.ShowSeerrPopularMovies = request.ShowSeerrPopularMovies;
                 c.ShowSeerrPopularShows = request.ShowSeerrPopularShows;
+                c.ShowSeasonal = request.ShowSeasonal;
+                c.SeasonalMode = string.Equals(request.SeasonalMode, "off", StringComparison.OrdinalIgnoreCase) ? "off" : "auto";
+                c.SeasonalForcedId = (request.SeasonalForcedId ?? string.Empty).Trim();
+                c.Seasons = CleanSeasons(request.Seasons);
+                c.SeasonsInitialized = true;
                 c.SportsLiveOnly = request.SportsLiveOnly;
                 c.GameThumbsEnabled = request.GameThumbsEnabled;
                 c.GameThumbsUrl = (request.GameThumbsUrl ?? string.Empty).Trim();
@@ -487,6 +522,33 @@ namespace Lobby.Api
             catch (SeerrException ex)
             {
                 result.Error = ex.Message;
+            }
+
+            return result;
+        }
+
+        public async Task<object> Get(SearchSeerrKeywords request)
+        {
+            var result = new KeywordSearchResult();
+            if (!Runtime.Seerr.IsConfigured)
+            {
+                result.Message = "Connect Seerr first (save the URL and API key above).";
+                return result;
+            }
+
+            try
+            {
+                var keywords = await Runtime.Seerr.SearchKeywords(request.Query ?? string.Empty, CancellationToken.None).ConfigureAwait(false);
+                result.Ok = true;
+                result.Keywords = keywords.Take(25).Select(k => new KeywordView { Id = k.Id, Name = k.Name }).ToList();
+                if (result.Keywords.Count == 0)
+                {
+                    result.Message = "No keywords matched. Try a different word.";
+                }
+            }
+            catch (SeerrException ex)
+            {
+                result.Message = ex.Message;
             }
 
             return result;
@@ -618,6 +680,10 @@ namespace Lobby.Api
                 ShowSeerrTrending = c.ShowSeerrTrending,
                 ShowSeerrPopularMovies = c.ShowSeerrPopularMovies,
                 ShowSeerrPopularShows = c.ShowSeerrPopularShows,
+                ShowSeasonal = c.ShowSeasonal,
+                SeasonalMode = string.IsNullOrWhiteSpace(c.SeasonalMode) ? "auto" : c.SeasonalMode,
+                SeasonalForcedId = c.SeasonalForcedId,
+                Seasons = Lobby.Services.Seasons.Current(c),
                 SportsLiveOnly = c.SportsLiveOnly,
                 GameThumbsEnabled = c.GameThumbsEnabled,
                 GameThumbsUrl = c.GameThumbsUrl,
@@ -633,6 +699,67 @@ namespace Lobby.Api
             }
 
             return Math.Max(min, Math.Min(max, value));
+        }
+
+        /// <summary>Normalises the posted seasons: trims, fills a stable id from the name, clamps the window, and
+        /// keeps only valid keyword IDs. Seasons with no name and no keywords are dropped. Ids are made unique.</summary>
+        private static SeasonDefinition[] CleanSeasons(SeasonDefinition[] seasons)
+        {
+            var cleaned = new List<SeasonDefinition>();
+            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var s in seasons ?? new SeasonDefinition[0])
+            {
+                if (s == null)
+                {
+                    continue;
+                }
+
+                var name = (s.Name ?? string.Empty).Trim();
+                var keywords = (s.Keywords ?? new int[0]).Where(k => k > 0).Distinct().ToArray();
+                if (name.Length == 0 && keywords.Length == 0)
+                {
+                    continue;
+                }
+
+                var id = Slug(string.IsNullOrWhiteSpace(s.Id) ? name : s.Id);
+                if (id.Length == 0)
+                {
+                    id = "season";
+                }
+
+                var baseId = id;
+                for (var n = 2; !ids.Add(id); n++)
+                {
+                    id = baseId + "-" + n;
+                }
+
+                cleaned.Add(new SeasonDefinition
+                {
+                    Id = id,
+                    Name = name.Length == 0 ? id : name,
+                    StartMonth = Math.Max(1, Math.Min(12, s.StartMonth)),
+                    StartDay = Math.Max(1, Math.Min(31, s.StartDay)),
+                    EndMonth = Math.Max(1, Math.Min(12, s.EndMonth)),
+                    EndDay = Math.Max(1, Math.Min(31, s.EndDay)),
+                    Keywords = keywords,
+                    Enabled = s.Enabled,
+                });
+            }
+
+            return cleaned.ToArray();
+        }
+
+        private static string Slug(string text)
+        {
+            var chars = (text ?? string.Empty).Trim().ToLowerInvariant()
+                .Select(ch => char.IsLetterOrDigit(ch) ? ch : '-').ToArray();
+            var slug = new string(chars);
+            while (slug.Contains("--"))
+            {
+                slug = slug.Replace("--", "-");
+            }
+
+            return slug.Trim('-');
         }
     }
 }

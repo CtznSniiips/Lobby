@@ -234,6 +234,13 @@ saved key). Response `SeerrTestResult`: `Ok`, `Message`, `UserCount`.
 Seerr users for linking. Query: `Refresh` (bool, bypass cache). Response `SeerrUsersResult`:
 `Users[]` of `SeerrUserView { Id, Name, Email, EmbyUserId, AvatarUrl }`, plus `Error`.
 
+### `GET /Lobby/Admin/Seerr/Keywords`
+
+Searches TMDB keywords by name through Seerr (no separate TMDB key needed) — powers the Seasonal
+editor's "Find keyword IDs" helper. Query: `Query` (the name to search). Uses the saved Seerr
+connection. Response `KeywordSearchResult`: `Ok`, `Message` (set when not configured, nothing matched,
+or on error), and `Keywords[]` of `{ Id, Name }` (up to 25 matches).
+
 ### `POST /Lobby/Admin/Links/Sync`
 
 Rebuilds automatic links from Seerr and suggests matches; manual links are kept. Response
@@ -373,7 +380,16 @@ Connection and defaults for the whole server:
   logos for Seerr titles not yet in the library. Blank disables it.
 - **Defaults/timing:** `RowLimit`, `SportsLookaheadHours`, `PlayDelayMs`, `PlayTimeoutSeconds`.
 - **Default rows:** `ShowContinueWatching`, `ShowNextUp`, `ShowRecentlyAdded`, `ShowLiveNow`,
-  `ShowSports`, `ShowSeerrTrending`, `ShowSeerrPopularMovies`, `ShowSeerrPopularShows`.
+  `ShowSports`, `ShowSeasonal`, `ShowSeerrTrending`, `ShowSeerrPopularMovies`, `ShowSeerrPopularShows`.
+- **Seasonal (optional):** `ShowSeasonal` toggles the `seerr-seasonal` row's global default.
+  `SeasonalMode` is `"auto"` (the active season follows today's date) or `"off"` (no season, row empty).
+  `SeasonalForcedId` forces a specific season by id regardless of the date — useful for testing or to run
+  one off-season; blank means follow the date. `Seasons` is an array of `SeasonDefinition`
+  (`Id`, `Name`, `StartMonth`, `StartDay`, `EndMonth`, `EndDay`, `Keywords` (TMDB keyword ids, int[]),
+  `Enabled`); date ranges wrap across the year end when start is later than end. Christmas (Dec 1–31) and
+  Halloween (Oct 1–31) are seeded as editable/removable defaults the first time settings are saved. The
+  active season's movies come from Seerr discover filtered by its keyword ids, and one title is promoted
+  to the hero without repeating in the row. Movies only.
 - **Sports:** `SportsLiveOnly`.
 - **Game thumbs:** `GameThumbsEnabled`, `GameThumbsUrl`, `GameThumbsStyle`.
 
