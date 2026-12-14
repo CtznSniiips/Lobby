@@ -1,3 +1,9 @@
+## 0.1.11
+
+- Seasonal editor: the Name and Start/End month-day inputs now use the plugin's own input styling
+  (translucent fill, border, inherited text colour) instead of the browser default white boxes, matching
+  the rest of the settings page.
+
 ## 0.1.10
 
 - Seasonal editor: keywords are now chips. Each keyword shows its friendly TMDB name (resolved through

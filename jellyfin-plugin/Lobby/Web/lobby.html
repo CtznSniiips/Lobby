@@ -78,6 +78,11 @@
         #lobbyConfigPage .s-kw-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: .25em; min-width: 12em; max-width: 24em; padding: .25em .35em; border: 1px solid rgba(128,128,128,.4); border-radius: 4px; background: rgba(128,128,128,.12); cursor: text; }
         #lobbyConfigPage .s-kw-wrap .cf-chip { margin: 0; }
         #lobbyConfigPage .s-kw-in { flex: 1 1 6em; min-width: 5em; border: 0; background: none; color: inherit; font: inherit; outline: none; padding: .2em; }
+        /* Match the plugin's other inputs instead of the browser default (white). */
+        #lobbyConfigPage .s-name, #lobbyConfigPage .s-sm, #lobbyConfigPage .s-sd, #lobbyConfigPage .s-em, #lobbyConfigPage .s-ed {
+            box-sizing: border-box; font: inherit; color: inherit; padding: .5em .6em;
+            background: rgba(128,128,128,.12); border: 1px solid rgba(128,128,128,.4); border-radius: 4px;
+        }
     </style>
 
     <div data-role="content">
