@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.19
+
+- Seasonal editor: keyword search is now inline. Type a name in a **Keyword IDs** box and matching TMDB
+  keywords appear beneath it as you type; click one to add its ID. Replaces the separate "Find keyword
+  IDs" box from 0.9.18.
+
 ## 0.9.18
 
 - Added a **Seasonal** home row driven by TMDB keywords through Seerr (no TMDB key of your own needed).
@@ -9,8 +15,8 @@
   (Oct 1–31) ship as editable/removable defaults. Timing is **Auto** (follows the date) by default, with a
   manual override to force a specific season for testing or to run one off-season. Movies only for now.
   Toggle the row's global default under **Default rows → Seasonal (Seerr)**; per-TV visibility and order
-  work like any other row. In the Keyword IDs box you can type a name (e.g. “christmas”) to search TMDB
-  through Seerr as you type and click a match to add its ID, so you don't have to look IDs up by hand.
+  work like any other row. A **Find keyword IDs** box in the editor searches TMDB by name through Seerr
+  and adds the ID you pick to the keyword box you were editing, so you don't have to look IDs up by hand.
 
 ## 0.9.17
 
