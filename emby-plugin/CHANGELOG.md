@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.22
+
+- Settings page: checkboxes are now drawn in the Emby green with a checkmark, instead of the plain
+  browser checkbox, so they're consistent across themes.
+
 ## 0.9.21
 
 - Seasonal editor: the Name and Start/End month-day inputs now use the plugin's own input styling
