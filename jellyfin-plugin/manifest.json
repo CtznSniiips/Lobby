@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/CtznSniiips/Lobby/main/jellyfin-plugin/Lobby/thumb.png",
     "versions": [
       {
+        "version": "0.1.12.0",
+        "changelog": "- Settings page is now organised into tabs (TVs, Seerr, Links, Defaults) so you don't have to\n  scroll through every section \u2014 pick a tab to see just that section. The last tab you used is remembered.\n",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/CtznSniiips/Lobby/releases/download/jellyfin-plugin-v0.1.12/lobby_0.1.12.0.zip",
+        "checksum": "5506e39b2d81a939d21da5babb26eb8e",
+        "timestamp": "2026-12-15T14:26:41Z"
+      },
+      {
         "version": "0.1.11.0",
         "changelog": "- Seasonal editor: the Name and Start/End month-day inputs now use the plugin's own input styling\n  (translucent fill, border, inherited text colour) instead of the browser default white boxes, matching\n  the rest of the settings page.\n",
         "targetAbi": "12.4.0.0",
