@@ -3,7 +3,7 @@
 ## 0.9.26
 
 - The plugin now checks GitHub for a newer release in the background (shortly after Emby starts, then
-  every 6 hours). When one is available, the **Updates** tab shows a green dot, visible from any tab —
+  every 24 hours). When one is available, the **Updates** tab shows a green dot, visible from any tab —
   no need to open Updates and press Check. The on-demand check and one-click update are unchanged.
 
 ## 0.9.25

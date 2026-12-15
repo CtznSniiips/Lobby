@@ -75,6 +75,7 @@ namespace Lobby.Services
         private const string Repo = "CtznSniiips/Lobby";
         private const string TagPrefix = "emby-plugin-v";
         private static readonly TimeSpan CacheLifetime = TimeSpan.FromHours(6);
+        private static readonly TimeSpan BackgroundInterval = TimeSpan.FromHours(24);
         private static readonly TimeSpan BackgroundStartDelay = TimeSpan.FromSeconds(30);
         private static readonly HttpClient Http = BuildClient();
         private static readonly Version CurrentVersionValue = typeof(Plugin).Assembly.GetName().Version;
@@ -96,8 +97,8 @@ namespace Lobby.Services
         public static string CurrentVersion => CurrentVersionValue.ToString(3);
 
         /// <summary>
-        /// Starts a periodic background check (first run shortly after startup, then every cache lifetime) so the
-        /// admin page can show an "update available" badge without anyone pressing "Check now". Safe to call once.
+        /// Starts a periodic background check (first run shortly after startup, then once a day) so the admin page
+        /// can show an "update available" badge without anyone pressing "Check now". Safe to call once.
         /// </summary>
         public void StartBackgroundChecks()
         {
@@ -108,7 +109,7 @@ namespace Lobby.Services
                     return;
                 }
 
-                _backgroundTimer = new Timer(_ => RunBackgroundCheck(), null, BackgroundStartDelay, CacheLifetime);
+                _backgroundTimer = new Timer(_ => RunBackgroundCheck(), null, BackgroundStartDelay, BackgroundInterval);
             }
         }
 
