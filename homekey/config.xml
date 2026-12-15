@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lobby Key: a one-shot "key app" that the TV's Home button points at instead of Lobby itself.
+     When launched it raises Lobby with an ordinary tizen.application.launch (which DOES foreground a
+     paused app) and exits in a fraction of a second. See docs/home-button.md for why this is needed.
+     It must never stay resident, so background-support is left disabled. -->
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://github.com/CtznSniiips/Lobby-key" version="1.0.0" viewmodes="maximized">
+  <tizen:application id="lobbyKey01.LobbyKey" package="lobbyKey01" required_version="6.5"/>
+  <content src="index.html"/>
+  <name>Lobby Key</name>
+  <icon src="icon.png"/>
+  <tizen:profile name="tv-samsung"/>
+  <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>

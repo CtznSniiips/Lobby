@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=1920, height=1080" />
+  <title>Lobby Key</title>
+  <style>html,body{margin:0;width:100%;height:100%;background:#000}</style>
+</head>
+<body>
+  <!-- Raise Lobby, then exit. An ordinary tizen.application.launch foregrounds Lobby even when it is
+       paused in the background, which the Home-button relaunch (__NO_RAISE_WINDOW) will not do. Keeping
+       this app ephemeral (it exits immediately) means the Home relaunch always starts it fresh, so it
+       is never itself a paused window. -->
+  <script>
+    (function () {
+      var LOBBY = 'lobbyTV001.Lobby';
+      function quit() { try { tizen.application.getCurrentApplication().exit(); } catch (e) {} }
+      try {
+        tizen.application.launch(LOBBY, quit, quit);
+      } catch (e) {
+        quit();
+      }
+    })();
+  </script>
+</body>
+</html>

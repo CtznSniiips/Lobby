@@ -32,6 +32,8 @@ A full mains power cycle was required before the Art Mode path changed; a standb
 
 Setting the Home app id also caused the TV to propagate the launcher into `db/appfw/startup_appid` and `db/appfw/booting_appid_backup` on its own, consistent with "Auto run last app"; this was left in place. The helper's exact-value restore reverts `first_screen/type` and the propagated values along with the rest, provided the SDB transport is available.
 
+Returning to the launcher in a single Home press (rather than two) is a separate fix — the one-shot key app in [`home-button.md`](home-button.md).
+
 ## Native Home limits
 
 The maintained helper stays on its reference .NET 6 target and firmware guard. A .NET 3.1 build reported by a contributor has not been checked on the reference TV. Keep generated `bin/`, `obj/`, DLLs and debug symbols private; they can contain local paths and are not reviewed source.

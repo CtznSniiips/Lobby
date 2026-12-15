@@ -4,6 +4,9 @@ This one-shot development helper is scoped to Nathan's Frame and firmware 2130.0
 
 `Control.cs` exposes read-only query, guarded apply, and exact-value restore through native Home and vconf APIs. It refuses other firmware, root, changed original values, or an ineligible/missing app. Apply failures attempt immediate restore. The baseline and compiled tools remain in ignored `.local/native-home/`.
 
+The `homekey` mode (and the `homekey/` key app) fix the two-presses-to-return-to-Lobby behaviour; see
+[`docs/home-button.md`](../../docs/home-button.md).
+
 From the project root:
 
 ```sh
