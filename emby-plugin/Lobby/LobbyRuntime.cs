@@ -63,11 +63,13 @@ namespace Lobby
         {
             Logger.Info("Lobby started: {0} paired TV(s), {1} account link(s)",
                 Plugin.Instance.Configuration.Tvs.Length, Plugin.Instance.Configuration.UserLinks.Length);
+            Updates.StartBackgroundChecks();
         }
 
         public void Dispose()
         {
             Playback.Dispose();
+            Updates.Dispose();
             if (Current == this)
             {
                 Current = null;

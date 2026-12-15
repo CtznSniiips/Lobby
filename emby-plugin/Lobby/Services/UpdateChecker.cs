@@ -70,11 +70,13 @@ namespace Lobby.Services
     /// loads the new file the next time it starts - this never tries to reload the running assembly, and
     /// every caller is told plainly that a restart is still needed.
     /// </summary>
-    public class UpdateChecker
+    public class UpdateChecker : IDisposable
     {
         private const string Repo = "CtznSniiips/Lobby";
         private const string TagPrefix = "emby-plugin-v";
         private static readonly TimeSpan CacheLifetime = TimeSpan.FromHours(6);
+        private static readonly TimeSpan BackgroundInterval = TimeSpan.FromHours(24);
+        private static readonly TimeSpan BackgroundStartDelay = TimeSpan.FromSeconds(30);
         private static readonly HttpClient Http = BuildClient();
         private static readonly Version CurrentVersionValue = typeof(Plugin).Assembly.GetName().Version;
 
@@ -84,6 +86,7 @@ namespace Lobby.Services
         private UpdateCheckResult _cachedResult;
         private GithubRelease _cachedRelease;
         private DateTime _cachedAt;
+        private Timer _backgroundTimer;
 
         public UpdateChecker(IJsonSerializer json, ILogger logger)
         {
@@ -92,6 +95,40 @@ namespace Lobby.Services
         }
 
         public static string CurrentVersion => CurrentVersionValue.ToString(3);
+
+        /// <summary>
+        /// Starts a periodic background check (first run shortly after startup, then once a day) so the admin page
+        /// can show an "update available" badge without anyone pressing "Check now". Safe to call once.
+        /// </summary>
+        public void StartBackgroundChecks()
+        {
+            lock (_lock)
+            {
+                if (_backgroundTimer != null)
+                {
+                    return;
+                }
+
+                _backgroundTimer = new Timer(_ => RunBackgroundCheck(), null, BackgroundStartDelay, BackgroundInterval);
+            }
+        }
+
+        private async void RunBackgroundCheck()
+        {
+            try
+            {
+                var result = await Check(CancellationToken.None, force: true).ConfigureAwait(false);
+                if (result.UpdateAvailable)
+                {
+                    _logger.Info("Lobby update available: v{0} (running v{1}).", result.LatestVersion, result.CurrentVersion);
+                }
+            }
+            catch (Exception ex)
+            {
+                // A fire-and-forget timer callback must never throw; the next tick will try again.
+                _logger.Warn("Lobby background update check failed: {0}", ex.Message);
+            }
+        }
 
         private static HttpClient BuildClient()
         {
@@ -317,6 +354,15 @@ namespace Lobby.Services
             catch
             {
                 // Best-effort cleanup of our own temp files; leaving one behind isn't worth failing over.
+            }
+        }
+
+        public void Dispose()
+        {
+            lock (_lock)
+            {
+                _backgroundTimer?.Dispose();
+                _backgroundTimer = null;
             }
         }
     }
