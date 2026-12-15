@@ -450,11 +450,19 @@ define([], function () {
             }
         }
 
+        // Dot on the Updates tab when a newer release is out, so it's visible from any tab.
+        function setUpdateBadge(on) {
+            var btn = view.querySelector('.cf-tab-btn[data-tab="updates"]');
+            if (btn) { btn.classList[on ? 'add' : 'remove']('has-update'); }
+        }
+
         function checkUpdates(refresh) {
             return api('GET', 'Lobby/Admin/Updates/Check' + (refresh ? '?Refresh=true' : '')).then(function (u) {
                 renderUpdateStatus(u);
+                setUpdateBadge(!!u.UpdateAvailable);
             }, function (err) {
                 renderUpdateStatus({ Error: err.message });
+                setUpdateBadge(false);
             });
         }
 
