@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.24
+
+- Settings page is now organised into tabs (TVs, Seerr, Links, Defaults, Updates) so you don't have to
+  scroll through every section — pick a tab to see just that section. The last tab you used is remembered.
+
 ## 0.9.23
 
 - Settings page: fixed the checkbox checkmark not showing next to small-text labels (default rows, the

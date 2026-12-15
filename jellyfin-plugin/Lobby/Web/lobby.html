@@ -83,6 +83,10 @@
             box-sizing: border-box; font: inherit; color: inherit; padding: .5em .6em;
             background: rgba(128,128,128,.12); border: 1px solid rgba(128,128,128,.4); border-radius: 4px;
         }
+        #lobbyConfigPage .cf-tabs { display: flex; flex-wrap: wrap; gap: .2em; border-bottom: 1px solid rgba(128,128,128,.3); margin: .5em 0 1.6em; }
+        #lobbyConfigPage .cf-tab-btn { font: inherit; color: inherit; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: .55em .95em; cursor: pointer; opacity: .65; }
+        #lobbyConfigPage .cf-tab-btn:hover { opacity: 1; }
+        #lobbyConfigPage .cf-tab-btn.active { opacity: 1; font-weight: 600; border-bottom-color: #52b54b; }
     </style>
 
     <div data-role="content">
@@ -96,8 +100,15 @@
                 </p>
             </div>
 
+            <div class="cf-tabs">
+                <button type="button" class="cf-tab-btn" data-tab="tvs">TVs</button>
+                <button type="button" class="cf-tab-btn" data-tab="seerr">Seerr</button>
+                <button type="button" class="cf-tab-btn" data-tab="links">Links</button>
+                <button type="button" class="cf-tab-btn" data-tab="defaults">Defaults</button>
+            </div>
+
             <!-- TVs -->
-            <div class="cf-section">
+            <div class="cf-section" data-tab="tvs">
                 <div class="cf-card-head" style="margin-bottom:.3em;">
                     <h2 style="margin:0;">TVs</h2>
                     <button type="button" class="cf-btn" data-cf="refresh">Refresh</button>
@@ -112,7 +123,7 @@
             </div>
 
             <!-- Seerr -->
-            <div class="cf-section">
+            <div class="cf-section" data-tab="seerr">
                 <h2>Seerr</h2>
                 <p class="cf-help">The API key is under Seerr → Settings → General. It stays on this server and is never sent to TVs.</p>
                 <div class="cf-card">
@@ -158,7 +169,7 @@
             </div>
 
             <!-- Links -->
-            <div class="cf-section">
+            <div class="cf-section" data-tab="links">
                 <div class="cf-card-head" style="margin-bottom:.3em;">
                     <h2 style="margin:0;">Account links</h2>
                     <button type="button" class="cf-btn" data-cf="sync-links">Sync from Seerr</button>
@@ -181,7 +192,7 @@
             </div>
 
             <!-- TV defaults -->
-            <div class="cf-section">
+            <div class="cf-section" data-tab="defaults">
                 <h2>TV defaults</h2>
                 <p class="cf-help">
                     Each TV can change these in Lobby's own settings on the TV. These values apply to newly paired TVs,
@@ -763,6 +774,24 @@
             });
         }
 
+        // Show one settings tab at a time; the chosen tab is remembered per browser.
+        function showTab(name) {
+            [].slice.call(view.querySelectorAll('.cf-section[data-tab]')).forEach(function (p) {
+                p.style.display = p.getAttribute('data-tab') === name ? '' : 'none';
+            });
+            [].slice.call(view.querySelectorAll('.cf-tab-btn')).forEach(function (b) {
+                b.classList[b.getAttribute('data-tab') === name ? 'add' : 'remove']('active');
+            });
+            try { localStorage.setItem('lobbyActiveTab', name); } catch (e) { /* storage may be unavailable */ }
+        }
+
+        function initTab() {
+            var start = 'tvs';
+            try { var saved = localStorage.getItem('lobbyActiveTab'); if (saved) { start = saved; } } catch (e) { /* ignore */ }
+            if (!view.querySelector('.cf-tab-btn[data-tab="' + start + '"]')) { start = 'tvs'; }
+            showTab(start);
+        }
+
         // ---- events ----
 
         view.addEventListener('input', function (e) {
@@ -801,6 +830,11 @@
             var target = e.target;
             var name = target.getAttribute('data-cf');
             var act = target.getAttribute('data-act');
+
+            if (target.classList && target.classList.contains('cf-tab-btn')) {
+                showTab(target.getAttribute('data-tab'));
+                return;
+            }
 
             if (target.classList && target.classList.contains('s-kw-x')) {
                 var chip = target.closest('.s-kw-chip');
@@ -951,6 +985,7 @@
         });
 
         view.addEventListener('pageshow', function () {
+            initTab();
             load(false);
         });
 })();

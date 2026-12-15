@@ -98,6 +98,10 @@
             box-sizing: border-box; font: inherit; color: inherit; padding: .5em .6em;
             background: rgba(128,128,128,.12); border: 1px solid rgba(128,128,128,.4); border-radius: 4px;
         }
+        #lobbyConfigPage .cf-tabs { display: flex; flex-wrap: wrap; gap: .2em; border-bottom: 1px solid rgba(128,128,128,.3); margin: .5em 0 1.6em; }
+        #lobbyConfigPage .cf-tab-btn { font: inherit; color: inherit; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: .55em .95em; cursor: pointer; opacity: .65; }
+        #lobbyConfigPage .cf-tab-btn:hover { opacity: 1; }
+        #lobbyConfigPage .cf-tab-btn.active { opacity: 1; font-weight: 600; border-bottom-color: #52b54b; }
     </style>
 
     <div data-role="content">
@@ -111,8 +115,16 @@
                 </p>
             </div>
 
+            <div class="cf-tabs">
+                <button type="button" class="cf-tab-btn" data-tab="tvs">TVs</button>
+                <button type="button" class="cf-tab-btn" data-tab="seerr">Seerr</button>
+                <button type="button" class="cf-tab-btn" data-tab="links">Links</button>
+                <button type="button" class="cf-tab-btn" data-tab="defaults">Defaults</button>
+                <button type="button" class="cf-tab-btn" data-tab="updates">Updates</button>
+            </div>
+
             <!-- Updates -->
-            <div class="cf-section">
+            <div class="cf-section" data-tab="updates">
                 <h2>Updates</h2>
                 <div class="cf-card">
                     <div class="cf-card-head" style="margin-bottom:.2em;">
@@ -129,7 +141,7 @@
             </div>
 
             <!-- TVs -->
-            <div class="cf-section">
+            <div class="cf-section" data-tab="tvs">
                 <div class="cf-card-head" style="margin-bottom:.3em;">
                     <h2 style="margin:0;">TVs</h2>
                     <button type="button" class="cf-btn" data-cf="refresh">Refresh</button>
@@ -144,7 +156,7 @@
             </div>
 
             <!-- Seerr -->
-            <div class="cf-section">
+            <div class="cf-section" data-tab="seerr">
                 <h2>Seerr</h2>
                 <p class="cf-help">The API key is under Seerr → Settings → General. It stays on this server and is never sent to TVs.</p>
                 <div class="cf-card">
@@ -190,7 +202,7 @@
             </div>
 
             <!-- Links -->
-            <div class="cf-section">
+            <div class="cf-section" data-tab="links">
                 <div class="cf-card-head" style="margin-bottom:.3em;">
                     <h2 style="margin:0;">Account links</h2>
                     <button type="button" class="cf-btn" data-cf="sync-links">Sync from Seerr</button>
@@ -213,7 +225,7 @@
             </div>
 
             <!-- TV defaults -->
-            <div class="cf-section">
+            <div class="cf-section" data-tab="defaults">
                 <h2>TV defaults</h2>
                 <p class="cf-help">
                     Each TV can change these in Lobby's own settings on the TV. These values apply to newly paired TVs,

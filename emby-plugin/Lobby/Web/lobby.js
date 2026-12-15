@@ -494,6 +494,24 @@ define([], function () {
             });
         }
 
+        // Show one settings tab at a time; the chosen tab is remembered per browser.
+        function showTab(name) {
+            [].slice.call(view.querySelectorAll('.cf-section[data-tab]')).forEach(function (p) {
+                p.style.display = p.getAttribute('data-tab') === name ? '' : 'none';
+            });
+            [].slice.call(view.querySelectorAll('.cf-tab-btn')).forEach(function (b) {
+                b.classList[b.getAttribute('data-tab') === name ? 'add' : 'remove']('active');
+            });
+            try { localStorage.setItem('lobbyActiveTab', name); } catch (e) { /* storage may be unavailable */ }
+        }
+
+        function initTab() {
+            var start = 'tvs';
+            try { var saved = localStorage.getItem('lobbyActiveTab'); if (saved) { start = saved; } } catch (e) { /* ignore */ }
+            if (!view.querySelector('.cf-tab-btn[data-tab="' + start + '"]')) { start = 'tvs'; }
+            showTab(start);
+        }
+
         // ---- events ----
 
         view.addEventListener('input', function (e) {
@@ -532,6 +550,11 @@ define([], function () {
             var target = e.target;
             var name = target.getAttribute('data-cf');
             var act = target.getAttribute('data-act');
+
+            if (target.classList && target.classList.contains('cf-tab-btn')) {
+                showTab(target.getAttribute('data-tab'));
+                return;
+            }
 
             if (target.classList && target.classList.contains('s-kw-x')) {
                 var chip = target.closest('.s-kw-chip');
@@ -702,6 +725,7 @@ define([], function () {
         });
 
         view.addEventListener('viewshow', function () {
+            initTab();
             load(false);
             checkUpdates(false);
         });
