@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.25
+
+- Seasonal movies now has its own **Seasonal** tab instead of sitting inside Defaults, with its own Save
+  button. The row-visibility toggle stays under Defaults.
+
 ## 0.9.24
 
 - Settings page is now organised into tabs (TVs, Seerr, Links, Defaults, Updates) so you don't have to

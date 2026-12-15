@@ -120,6 +120,7 @@
                 <button type="button" class="cf-tab-btn" data-tab="seerr">Seerr</button>
                 <button type="button" class="cf-tab-btn" data-tab="links">Links</button>
                 <button type="button" class="cf-tab-btn" data-tab="defaults">Defaults</button>
+                <button type="button" class="cf-tab-btn" data-tab="seasonal">Seasonal</button>
                 <button type="button" class="cf-tab-btn" data-tab="updates">Updates</button>
             </div>
 
@@ -293,14 +294,32 @@
                     </div>
                 </div>
 
-                <h2 style="margin-top:1.6em;">Seasonal movies</h2>
+                <h2 style="margin-top:1.6em;">Requests</h2>
+                <div class="cf-card">
+                    <div class="cf-grid">
+                        <div class="cf-field">
+                            <label for="cfRememberRequesterMinutes">Remember last requester (minutes)</label>
+                            <input id="cfRememberRequesterMinutes" type="number" min="0" max="1440" />
+                            <div class="cf-hint">On a shared Emby account, whoever requested last from a TV is pre-selected in its "who's requesting" list for this long. 0 turns this off.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="cf-actions">
+                    <button type="button" class="cf-btn cf-btn-primary" data-cf="save-settings">Save settings</button>
+                </div>
+                <div class="cf-message" data-cf="settings-message"></div>
+            </div>
+
+            <!-- Seasonal -->
+            <div class="cf-section" data-tab="seasonal">
+                <h2>Seasonal movies</h2>
                 <p class="cf-help">
                     The <strong>Seasonal</strong> row shows movies for a set of TMDB keywords during a date window — e.g.
                     Christmas or Halloween. <em>Auto</em> shows whichever enabled season's window contains today; <em>Force</em>
                     turns one on regardless of date (handy for testing). While a season is active, one of its titles also
                     features in the hero. In the <strong>Keywords</strong> box, type a name (e.g. <code>christmas</code>)
                     to search TMDB through Seerr and click a match to add it; remove a keyword with its <code>×</code>.
-                    Keep the "Seasonal (Seerr)" switch above on for the row to show.
+                    The "Seasonal (Seerr)" row toggle under <strong>Defaults</strong> must be on for the row to show.
                 </p>
                 <div class="cf-card" id="cfSeasonalCard">
                     <div class="cf-grid">
@@ -329,22 +348,12 @@
                     <div class="cf-actions"><button type="button" class="cf-btn" data-cf="add-season">Add season</button></div>
                     <div id="cfKwDrop" class="cf-kw-drop" style="display:none;"></div>
                 </div>
-
-                <h2 style="margin-top:1.6em;">Requests</h2>
-                <div class="cf-card">
-                    <div class="cf-grid">
-                        <div class="cf-field">
-                            <label for="cfRememberRequesterMinutes">Remember last requester (minutes)</label>
-                            <input id="cfRememberRequesterMinutes" type="number" min="0" max="1440" />
-                            <div class="cf-hint">On a shared Emby account, whoever requested last from a TV is pre-selected in its "who's requesting" list for this long. 0 turns this off.</div>
-                        </div>
-                    </div>
-                </div>
                 <div class="cf-actions">
                     <button type="button" class="cf-btn cf-btn-primary" data-cf="save-settings">Save settings</button>
                 </div>
                 <div class="cf-message" data-cf="settings-message"></div>
             </div>
+
 
         </div>
     </div>
