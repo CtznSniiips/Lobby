@@ -6,6 +6,10 @@ using System.Text.Json;
 class Control {
  const string Operation="http://tizen.org/appcontrol/operation/main";
  const string Target="nClrkHome1.FrameHome";
+ // Optional Home-button "key app" (see docs/home-button.md). When set as the Home target it raises the
+ // launcher and exits, so one Home press returns to it even while the launcher is paused in the
+ // background. Only the Home operation + home_appid point here; startup_appid/first_screen stay on Target.
+ const string KeyTarget="nClrkHome1.FrameKey";
  static readonly string[] Keys={"db/appfw/home_appid","db/appfw/startup_appid","db/appfw/booting_appid_backup","db/first_screen/type"};
  const string AutoKey="db/menu/smart_hub/ontvsetting/auto_start";
  [DllImport("libbundle.so.0")] static extern IntPtr bundle_create();
@@ -29,12 +33,18 @@ class Control {
  static void SetHome(string value){if(app_operation_set_current_app(Operation,value)!=0||Home()!=value)throw new Exception("Home operation write/readback failed");}
  static void Restore(Snapshot s){SetHome(s.Home);foreach(var k in Keys)SetString(k,s.Strings[k]);SetAuto(s.Autostart);}
  static void CheckSnapshot(Snapshot s){if(s==null||string.IsNullOrWhiteSpace(s.Home)||s.Strings==null||s.Strings.Count!=Keys.Length||(s.Autostart!=0&&s.Autostart!=1))throw new Exception("Invalid original snapshot");foreach(var k in Keys)if(!s.Strings.ContainsKey(k)||string.IsNullOrWhiteSpace(s.Strings[k]))throw new Exception("Missing original setting: "+k);}
+ // Modes: query | apply SNAPSHOT | restore SNAPSHOT | homekey | homekeyoff. See docs/home-button.md for
+ // homekey (the one-press Home-button fix).
  static int Main(string[] args){
   try{
    if(IntPtr.Size!=4||getuid()!=901)throw new Exception("Expected 32-bit SDK user, no root");
    var info=File.ReadAllText("/etc/prd_info.ini");if(!info.Contains("Version=T-PTMDUABC-0090-2130.0;"))throw new Exception("Unexpected firmware");
    if(args.Length==1&&args[0]=="query"){Console.WriteLine("CLEANFRAME_HOME_JSON="+JsonSerializer.Serialize(Query()));return 0;}
-   if(args.Length!=2||(args[0]!="apply"&&args[0]!="restore"))throw new Exception("Use query, apply SNAPSHOT, or restore SNAPSHOT");
+   // homekey/homekeyoff only re-point the Home operation + home_appid between the launcher and its key app;
+   // they leave startup_appid/first_screen untouched and require the launcher Home to be applied already.
+   if(args.Length==1&&args[0]=="homekey"){var c=Query();if(c.Home!=Target&&c.Home!=KeyTarget)throw new Exception("Home is not the launcher or key app; run apply first");SetHome(KeyTarget);SetString("db/appfw/home_appid",KeyTarget);Console.WriteLine("CLEANFRAME_HOME_KEYAPP="+JsonSerializer.Serialize(Query()));return 0;}
+   if(args.Length==1&&args[0]=="homekeyoff"){var c=Query();if(c.Home!=Target&&c.Home!=KeyTarget)throw new Exception("Home is not the launcher or key app");SetHome(Target);SetString("db/appfw/home_appid",Target);Console.WriteLine("CLEANFRAME_HOME_KEYAPP_OFF="+JsonSerializer.Serialize(Query()));return 0;}
+   if(args.Length!=2||(args[0]!="apply"&&args[0]!="restore"))throw new Exception("Use query, apply SNAPSHOT, restore SNAPSHOT, homekey, or homekeyoff");
    var original=JsonSerializer.Deserialize<Snapshot>(File.ReadAllText(args[1]));CheckSnapshot(original);var before=Query();
    if(before.Home!=original.Home&&before.Home!=Target)throw new Exception("Home changed since snapshot; stop for review");
    if(args[0]=="restore"){Restore(original);Console.WriteLine("CLEANFRAME_HOME_RESTORED="+JsonSerializer.Serialize(Query()));return 0;}
