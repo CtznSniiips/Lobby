@@ -614,10 +614,11 @@ define([], function () {
                     SeerrBotPassword: $('#cfSeerrBotPassword').value
                 }).then(function (r) { show(bmsg, r.Message, r.Ok); }, function (err) { show(bmsg, err.message, false); });
             } else if (name === 'save-settings') {
-                // Report next to whichever Save was pressed (Seerr card or the defaults section).
-                var smsg = target.closest('.cf-card') && target.closest('.cf-card').querySelector('[data-cf="seerr-message"]')
-                    ? cf('seerr-message')
-                    : cf('settings-message');
+                // Report in the tab whose Save was pressed (Seerr, Defaults or Seasonal all save everything).
+                var ssec = target.closest('.cf-section');
+                var smsg = (ssec && ssec.querySelector('[data-cf="seerr-message"]'))
+                    || (ssec && ssec.querySelector('[data-cf="settings-message"]'))
+                    || cf('settings-message');
                 loading(true);
                 api('POST', 'Lobby/Admin/Settings', collectSettings()).then(function (settings) {
                     state.Settings = settings;
