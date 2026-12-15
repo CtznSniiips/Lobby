@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/CtznSniiips/Lobby/main/jellyfin-plugin/Lobby/thumb.png",
     "versions": [
       {
+        "version": "0.1.13.0",
+        "changelog": "- Seasonal movies now has its own **Seasonal** tab instead of sitting inside Defaults, with its own Save\n  button. The row-visibility toggle stays under Defaults.\n",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/CtznSniiips/Lobby/releases/download/jellyfin-plugin-v0.1.13/lobby_0.1.13.0.zip",
+        "checksum": "2b9498e76f23a13a02458b7f9bc6024c",
+        "timestamp": "2026-12-15T14:38:01Z"
+      },
+      {
         "version": "0.1.12.0",
         "changelog": "- Settings page is now organised into tabs (TVs, Seerr, Links, Defaults) so you don't have to\n  scroll through every section \u2014 pick a tab to see just that section. The last tab you used is remembered.\n",
         "targetAbi": "12.4.0.0",
